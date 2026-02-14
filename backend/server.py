@@ -538,8 +538,10 @@ async def register_staff(staff: StaffRegistrationCreate):
     if existing:
         raise HTTPException(status_code=400, detail="Email or mobile already registered")
     
+    # Create staff data dict excluding password (we'll add hashed version)
+    staff_data = staff.model_dump(exclude={"password"})
     staff_obj = StaffRegistration(
-        **staff.model_dump(),
+        **staff_data,
         staff_id=generate_staff_id(),
         password=hash_password(staff.password)
     )
