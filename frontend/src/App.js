@@ -381,7 +381,11 @@ const CategoryCards = () => {
     { name: 'Engineering & Polytechnic', image: '/images/engineering.png' },
     { name: 'Hotel Management', image: '/images/hotel.png' },
     { name: 'Arts / Science / Commerce', image: '/images/arts.png' },
-    { name: 'Computer & IT', image: '/images/computer.png' },
+    { name: 'Computer & IT', image: '/images/computer_girl.png' },
+    { name: 'Management & Business', image: '/images/management_girl.png' },
+    { name: 'Media, Design & Fine Arts', image: '/images/media_arts.png' },
+    { name: 'Law & Architecture', image: '/images/law_architecture.png' },
+    { name: 'Medical & Paramedical', image: '/images/computer.png' },
   ];
 
   return (
