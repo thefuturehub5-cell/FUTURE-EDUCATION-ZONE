@@ -593,6 +593,54 @@ async def get_all_staff():
     staff_list = await db.staff.find({}, {"_id": 0, "password": 0}).to_list(1000)
     return {"staff": staff_list}
 
+@api_router.get("/staff/students")
+async def get_all_students_for_staff():
+    """Staff endpoint to get all students"""
+    students = await db.students.find({}, {"_id": 0, "password": 0}).to_list(1000)
+    return {"students": students, "count": len(students)}
+
+@api_router.get("/staff/online-students")
+async def get_all_online_students_for_staff():
+    """Staff endpoint to get all online students"""
+    students = await db.online_students.find({}, {"_id": 0, "password": 0}).to_list(1000)
+    return {"students": students, "count": len(students)}
+
+@api_router.post("/seed/staff")
+async def seed_staff():
+    """Seed default staff data"""
+    staff_data = {
+        "id": str(uuid.uuid4()),
+        "staff_id": "STAFF001",
+        "name": "Staff User",
+        "father_name": "Staff Father",
+        "email": "staff@futureeducationzone.com",
+        "mobile_number": "7903410829",
+        "dob": "1985-01-01",
+        "gender": "Male",
+        "address": "Patna",
+        "district": "Patna",
+        "state": "Bihar",
+        "pin_code": "800001",
+        "qualification": "MBA",
+        "designation": "Staff Member",
+        "joining_date": "2024-01-01",
+        "password": hash_password("admin123"),
+        "role": "staff",
+        "status": "Active",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    existing = await db.staff.find_one({"staff_id": "STAFF001"})
+    if not existing:
+        await db.staff.insert_one(staff_data)
+        return {"success": True, "message": "Staff seeded", "staff_id": "STAFF001", "password": "admin123"}
+    return {"success": True, "message": "Staff already exists", "staff_id": "STAFF001"}
+
+@api_router.get("/staff/all")
+async def get_all_staff():
+    staff_list = await db.staff.find({}, {"_id": 0, "password": 0}).to_list(1000)
+    return {"staff": staff_list}
+
 @api_router.put("/staff/{staff_id}")
 async def update_staff(staff_id: str, update_data: dict):
     update_data.pop('password', None)
