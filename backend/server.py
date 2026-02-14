@@ -833,6 +833,13 @@ async def verify_payment(request: VerifyPaymentRequest):
         )
         raise HTTPException(status_code=400, detail="Payment verification failed")
 
+@api_router.get("/payment/status/{student_id}")
+async def get_payment_status(student_id: str):
+    student = await db.students.find_one({"id": student_id}, {"_id": 0, "payment_status": 1, "payment_id": 1})
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+    return {"payment_status": student.get('payment_status', 'Pending'), "payment_id": student.get('payment_id', '')}
+
 # ==================== CONTACT ====================
 
 @api_router.post("/contact")
