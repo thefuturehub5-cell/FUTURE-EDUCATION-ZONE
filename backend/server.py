@@ -220,6 +220,7 @@ class StudentRegistrationCreate(BaseModel):
     alternate_mobile: Optional[str] = ""
     email: EmailStr
     photo_file_id: Optional[str] = ""
+    signature_file_id: Optional[str] = ""
     village_city: str
     post_office: str
     police_station: Optional[str] = ""
