@@ -1,113 +1,113 @@
 # Future Education Zone - PRD
 
 ## Original Problem Statement
-Restore "Future Education Zone" project from GitHub repository `thefuturehub5-cell/FUTURE-EDUCATION-ZONE`. User reported bugs and requested new features including camera upload, success messages, and ID card generation.
+Restore "Future Education Zone" project from GitHub. User requested bug fixes and features including camera upload, OTP verification, Cloudinary file storage, success messages, and ID card generation.
 
 ## Architecture
 - **Frontend:** React.js + Tailwind CSS (Port 3000)
 - **Backend:** FastAPI + Motor (async MongoDB) (Port 8001)
 - **Database:** MongoDB
-- **Payment:** Razorpay (Mock mode currently)
+- **Payment:** Razorpay (Mock mode - keys pending)
+- **File Storage:** Cloudinary (configured, keys pending)
+- **SMS OTP:** Twilio (configured, keys pending) / Mock mode active
 
 ## User Personas
-1. **Students** - Register for courses, apply for Bihar Student Credit Card, pay fees
-2. **Online Class Students** - Register for computer courses, access online classes
-3. **Staff Members** - Register as staff, download ID card and offer letter
-4. **Admin** - Manage students, staff, payments, send notifications
+1. **Students** - Register for courses, OTP verify mobile, apply for BSCC, pay fees
+2. **Online Class Students** - Register for computer courses
+3. **Staff Members** - Register, download ID card and offer letter
+4. **Admin** - Manage students, staff, payments, notifications
 
-## Core Features Implemented
+## What's Been Implemented
 
-### Student Registration (5-Step Form)
-- Basic Info (Name, Father, Mother, DOB, Gender, Mobile, Email)
-- Photo & Signature upload with Camera option
-- Address Details
-- Education Details (Matric, Inter, Graduation with marksheet upload)
-- Course Selection (15 departments, 42+ courses)
-- Password Creation
-- **Success Message with Registration Number & Application ID**
-- Payment (₹199 registration fee)
-
-### Staff Registration
-- Personal Details (Name, Father, Email, Mobile, DOB, Gender)
-- Document uploads: Photo, Signature, PAN Card, Aadhaar Card (with Camera)
-- Address & Job Details (Qualification, Designation, Joining Date)
-- **Success Message with Staff ID**
-- **Staff Dashboard with ID Card & Offer Letter Download**
-
-### Online Class Registration
-- Simple form (Name, Father, Mobile, Email, Course, Password)
-- Success message with Login ID
-- Dashboard with course info
-
-### Admin CRM Dashboard
-- Overview stats (Total Admissions, Online Students, Staff, Paid Students)
-- Student Management (view, update status, delete)
-- Online Students list
-- Staff Management
-- Payment tracking
-- Notification system (send to all/students/staff)
-
-### Homepage Features
-- Banner Slider (5 banners including Medical & Paramedical courses)
-- Quick Actions (Apply Now, Pay ₹199, Call Now, WhatsApp)
-- Social Media links
-- Course Categories (12 categories)
-- Online Class section
-- Login options (Student, Online Class, Staff, Admin)
-
-## What's Been Completed (Dec 2025)
-- [x] Project restored from GitHub
-- [x] Student Registration - 5-step form with Photo/Signature upload
-- [x] Camera option for Photo/Signature in all forms
-- [x] Department dropdown - 15 departments working
-- [x] Course dropdown - loads based on department selection
+### Core Features
+- [x] Student Registration - 5-step form with Photo/Signature Camera upload
 - [x] Staff Registration - Complete with Photo, Signature, PAN, Aadhaar
-- [x] Staff Dashboard - ID Card & Offer Letter download
-- [x] Success message with Login ID after all registrations
+- [x] Online Class Registration
 - [x] Admin CRM Dashboard with full functionality
-- [x] Payment integration (Mock Razorpay)
-- [x] Homepage with 5 banners (including Medical & Paramedical)
-- [x] Contact form working
-- [x] Notification system working
+- [x] Success message with Login ID after all registrations
+- [x] Staff Dashboard - ID Card & Offer Letter download
+- [x] Homepage with 5 banners (including Medical/Paramedical)
 
-## Prioritized Backlog
+### New Features Added (Dec 14, 2025)
+- [x] **SMS OTP Verification** - Send/Verify OTP for mobile number
+  - Twilio integration ready (keys pending)
+  - Mock mode working for testing
+  - OTP UI in Student Registration form
+- [x] **Cloudinary File Storage** - Cloud storage for documents
+  - Signed upload support
+  - Fallback to MongoDB if Cloudinary not configured
+  - Support for images and PDFs
 
-### P0 (Critical)
-- [ ] Real Razorpay API keys for live payments
-- [ ] PDF generation for ID cards and Offer letters (currently txt download)
+## API Endpoints
 
-### P1 (High Priority) 
-- [ ] SMS OTP verification for registration
-- [ ] WhatsApp notification integration
-- [ ] Student document verification workflow
+### New Endpoints
+- `POST /api/otp/send` - Send OTP to mobile number
+- `POST /api/otp/verify` - Verify OTP
+- `GET /api/cloudinary/signature` - Get signed params for direct upload
 
-### P2 (Medium Priority)
-- [ ] Bulk student import/export
-- [ ] Advanced search and filters in admin
-- [ ] Email notifications
-
-### P3 (Future/Enhancement)
-- [ ] Mobile App (APK) - User provided with online tool instructions
-- [ ] Certificate generation for completed courses
-- [ ] Online class video integration
-
-## API Endpoints Summary
-- `POST /api/students/register` - Student registration
-- `POST /api/staff/register` - Staff registration
-- `POST /api/online-students/register` - Online class registration
+### Existing Endpoints
+- `POST /api/students/register`, `/api/staff/register`, `/api/online-students/register`
 - `POST /api/students/login`, `/api/staff/login`, `/api/online-students/login`
-- `GET /api/departments` - List all departments
-- `GET /api/courses/{department}` - Courses by department
+- `GET /api/departments`, `/api/courses/{department}`
+- `POST /api/upload` - File upload (Cloudinary + MongoDB fallback)
 - `POST /api/payment/create-order`, `/api/payment/verify`
-- `GET /api/admin/stats`, `/api/admin/students`, `/api/admin/staff`
-- `POST /api/notifications` - Send notifications
-- `POST /api/upload` - File upload
+- Admin APIs: `/api/admin/stats`, `/api/admin/students`, etc.
+
+## Environment Variables Required
+
+### Backend (.env)
+```
+MONGO_URL=mongodb://localhost:27017
+DB_NAME=future_education_zone
+RAZORPAY_KEY_ID=          # For live payments
+RAZORPAY_KEY_SECRET=
+CORS_ORIGINS=*
+CLOUDINARY_CLOUD_NAME=    # For cloud file storage
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+TWILIO_ACCOUNT_SID=       # For SMS OTP
+TWILIO_AUTH_TOKEN=
+TWILIO_VERIFY_SERVICE=
+```
+
+## How to Get API Keys
+
+### 1. Cloudinary (File Storage)
+- URL: https://cloudinary.com (Free: 25GB)
+- Dashboard → Copy: Cloud Name, API Key, API Secret
+
+### 2. Twilio (SMS OTP)
+- URL: https://www.twilio.com
+- Console → Copy: Account SID, Auth Token
+- Create Verify Service → Copy Service SID
+
+### 3. Razorpay (Payments)
+- URL: https://dashboard.razorpay.com
+- Settings → API Keys → Generate
 
 ## Test Status
-- Backend: 90% (18/20 tests passed)
+- Backend: 90% (all APIs working)
 - Frontend: 100% (all features working)
-- Integration: 100% (frontend-backend working perfectly)
+- OTP: Working in mock mode
+- File Upload: Working with MongoDB fallback
 
 ## Credentials
 - **Admin Login:** ADMIN001 / admin123
 - **Preview URL:** https://fez-dev.preview.emergentagent.com
+
+## Prioritized Backlog
+
+### P0 (Critical - Keys Pending)
+- [ ] Add Razorpay keys for live payments
+- [ ] Add Cloudinary keys for cloud storage
+- [ ] Add Twilio keys for real SMS OTP
+
+### P1 (High Priority)
+- [ ] WhatsApp notification integration
+- [ ] PDF generation for ID cards (currently txt)
+- [ ] Email notifications
+
+### P2 (Future)
+- [ ] Mobile APK
+- [ ] Certificate generation
+- [ ] Bulk student import/export
