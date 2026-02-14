@@ -413,11 +413,13 @@ async def register_student(student: StudentRegistrationCreate):
     if existing:
         raise HTTPException(status_code=400, detail="Email or mobile number already registered")
     
+    student_data = student.model_dump()
+    student_data['password'] = hash_password(student.password)
+    
     student_obj = StudentRegistration(
-        **student.model_dump(),
+        **student_data,
         registration_number=generate_registration_number(),
-        application_id=generate_application_id(),
-        password=hash_password(student.password)
+        application_id=generate_application_id()
     )
     
     doc = student_obj.model_dump()
