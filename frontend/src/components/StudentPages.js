@@ -512,7 +512,67 @@ const StudentRegisterPage = () => {
                   <option value="Other">Other</option>
                 </select>
               </div>
-              <div><label className="block text-sm font-medium mb-1">Mobile Number *</label><input type="tel" name="mobile_number" value={form.mobile_number} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
+              
+              {/* Mobile Number with OTP Verification */}
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium mb-1">Mobile Number * {otpVerified && <span className="text-green-600 text-xs ml-2">✓ Verified</span>}</label>
+                <div className="flex gap-2">
+                  <input 
+                    type="tel" 
+                    name="mobile_number" 
+                    value={form.mobile_number} 
+                    onChange={(e) => { handleChange(e); setOtpSent(false); setOtpVerified(false); setOtp(''); }}
+                    className={`flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 ${otpVerified ? 'bg-green-50 border-green-500' : ''}`}
+                    placeholder="10-digit mobile number"
+                    maxLength={10}
+                    disabled={otpVerified}
+                    required 
+                  />
+                  {!otpVerified && (
+                    <button 
+                      type="button"
+                      onClick={sendOTP}
+                      disabled={otpLoading || form.mobile_number.length < 10}
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 whitespace-nowrap text-sm"
+                    >
+                      {otpLoading ? 'Sending...' : otpSent ? 'Resend OTP' : 'Send OTP'}
+                    </button>
+                  )}
+                </div>
+                
+                {/* OTP Input */}
+                {otpSent && !otpVerified && (
+                  <div className="mt-3 p-4 bg-blue-50 rounded-lg">
+                    <p className="text-sm text-blue-700 mb-2">OTP sent to +91{form.mobile_number}</p>
+                    <div className="flex gap-2">
+                      <input 
+                        type="text" 
+                        value={otp}
+                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        className="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-center tracking-widest font-mono text-lg"
+                        placeholder="Enter 6-digit OTP"
+                        maxLength={6}
+                      />
+                      <button 
+                        type="button"
+                        onClick={verifyOTP}
+                        disabled={otpLoading || otp.length !== 6}
+                        className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+                      >
+                        {otpLoading ? 'Verifying...' : 'Verify'}
+                      </button>
+                    </div>
+                    {otpError && <p className="text-red-500 text-sm mt-2">{otpError}</p>}
+                  </div>
+                )}
+                
+                {otpVerified && (
+                  <p className="text-green-600 text-sm mt-2 flex items-center">
+                    <CheckCircle size={16} className="mr-1" /> Mobile number verified successfully!
+                  </p>
+                )}
+              </div>
+              
               <div><label className="block text-sm font-medium mb-1">Alternate Mobile</label><input type="tel" name="alternate_mobile" value={form.alternate_mobile} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" /></div>
               <div><label className="block text-sm font-medium mb-1">Email ID *</label><input type="email" name="email" value={form.email} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
             </div>
