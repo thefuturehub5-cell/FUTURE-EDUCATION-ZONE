@@ -300,6 +300,10 @@ class StaffRegistrationCreate(BaseModel):
     designation: str
     joining_date: str
     password: str
+    photo_file_id: Optional[str] = ""
+    signature_file_id: Optional[str] = ""
+    pan_file_id: Optional[str] = ""
+    aadhaar_file_id: Optional[str] = ""
 
 class StaffLogin(BaseModel):
     staff_id: str
