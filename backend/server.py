@@ -495,6 +495,16 @@ async def delete_student(student_id: str):
         raise HTTPException(status_code=404, detail="Student not found")
     return {"success": True, "message": "Student deleted successfully"}
 
+@api_router.get("/students/by-registration/{reg_number}")
+async def get_student_by_registration(reg_number: str):
+    student = await db.students.find_one(
+        {"registration_number": reg_number}, 
+        {"_id": 0, "password": 0}
+    )
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+    return student
+
 # ==================== ONLINE CLASS STUDENT ====================
 
 @api_router.post("/online-students/register")
