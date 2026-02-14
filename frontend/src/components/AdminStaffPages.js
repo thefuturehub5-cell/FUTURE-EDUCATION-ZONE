@@ -1,12 +1,62 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { 
   BookOpen, Users, User, Play, Download, Edit, Trash2, Eye, Bell, 
   CreditCard, Building, Shield, GraduationCap, CheckCircle, FileText, Search,
-  Plus, X, Phone, Mail, MapPin
+  Plus, X, Phone, Mail, MapPin, Camera, Upload
 } from "lucide-react";
 import { useAuth, API } from "./AppComponents";
+
+// File Upload Component with Camera
+const FileUploadBox = ({ label, accept, onUpload, preview, type = "image", uploaded = false }) => {
+  const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files[0];
+    if (file) onUpload(file);
+  };
+
+  return (
+    <div className="border-2 border-dashed border-gray-300 rounded-lg p-3 text-center hover:border-green-500 transition-colors">
+      <p className="text-sm font-medium text-gray-700 mb-2">{label}</p>
+      
+      {preview ? (
+        <div className="relative inline-block mb-2">
+          <img src={preview} alt="Preview" className="w-16 h-16 object-cover rounded-lg border" />
+          <button type="button" onClick={() => onUpload(null)} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-0.5">
+            <X size={12} />
+          </button>
+        </div>
+      ) : uploaded ? (
+        <div className="w-16 h-16 mx-auto mb-2 bg-green-100 rounded-lg flex items-center justify-center">
+          <CheckCircle size={24} className="text-green-600" />
+        </div>
+      ) : (
+        <div className="w-16 h-16 mx-auto mb-2 bg-gray-100 rounded-lg flex items-center justify-center">
+          {type === "image" ? <Camera size={24} className="text-gray-400" /> : <FileText size={24} className="text-gray-400" />}
+        </div>
+      )}
+      
+      <div className="flex justify-center gap-1 flex-wrap">
+        <input type="file" ref={fileInputRef} accept={accept} onChange={handleFileChange} className="hidden" />
+        <button type="button" onClick={() => fileInputRef.current?.click()} className="px-2 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700 flex items-center gap-1">
+          <Upload size={12} /> File
+        </button>
+        
+        {type === "image" && (
+          <>
+            <input type="file" ref={cameraInputRef} accept="image/*" capture="environment" onChange={handleFileChange} className="hidden" />
+            <button type="button" onClick={() => cameraInputRef.current?.click()} className="px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 flex items-center gap-1">
+              <Camera size={12} /> Camera
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
 
 // Online Class Registration - Simplified (Basic Info + Direct Payment)
 const OnlineClassRegisterPage = () => {
@@ -15,9 +65,9 @@ const OnlineClassRegisterPage = () => {
   const [loading, setLoading] = useState(false);
   const [courses, setCourses] = useState([]);
   const [registrationData, setRegistrationData] = useState(null);
-  const [step, setStep] = useState(1); // 1=form, 2=payment
+  const [step, setStep] = useState(1);
 
-  useEffect(() => { axios.get(`${API}/online-class-courses`).then(res => setCourses(res.data.courses)); }, []);
+  useEffect(() => { axios.get(`${API}/online-class-courses`).then(res => setCourses(res.data.courses || [])).catch(err => console.log(err)); }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -26,7 +76,7 @@ const OnlineClassRegisterPage = () => {
     try {
       const res = await axios.post(`${API}/online-students/register`, form);
       setRegistrationData(res.data);
-      setStep(2); // Go to payment
+      setStep(2);
     } catch (error) {
       alert(error.response?.data?.detail || 'Registration failed');
     }
@@ -64,29 +114,29 @@ const OnlineClassRegisterPage = () => {
               <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Name *" required />
               <input type="text" value={form.father_name} onChange={(e) => setForm({ ...form, father_name: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Father's Name *" required />
               <input type="tel" value={form.mobile_number} onChange={(e) => setForm({ ...form, mobile_number: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Mobile Number *" required />
-              <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Email (Optional)" />
+              <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Email ID" />
               <select value={form.course_name} onChange={(e) => setForm({ ...form, course_name: e.target.value })} className="w-full px-4 py-2 border rounded-lg" required>
-                <option value="">Select Course *</option>
+                <option value="">-- Select Course --</option>
                 {courses.map((c, i) => <option key={i} value={c}>{c}</option>)}
               </select>
               <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Password *" required minLength={6} />
               <input type="password" value={form.confirm_password} onChange={(e) => setForm({ ...form, confirm_password: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Confirm Password *" required />
-              <button type="submit" disabled={loading} className="w-full py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 disabled:opacity-50">{loading ? 'Registering...' : 'Continue to Payment →'}</button>
+              <button type="submit" disabled={loading} className="w-full py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 disabled:opacity-50">{loading ? 'Registering...' : 'Continue to Payment'}</button>
             </form>
           ) : (
             <div className="text-center space-y-6">
               <div className="bg-green-100 p-6 rounded-xl">
                 <CheckCircle size={48} className="mx-auto text-green-600 mb-4" />
-                <h3 className="text-xl font-bold text-green-800">Details Saved!</h3>
+                <h3 className="text-xl font-bold text-green-800">Registration Successful!</h3>
                 <p className="text-gray-600 mt-2">Complete payment to get your login credentials</p>
                 <div className="mt-4 p-4 bg-white rounded-lg">
-                  <p className="font-semibold">Registration Number: <span className="text-green-700">{registrationData?.registration_number}</span></p>
+                  <p className="font-semibold">Your Login ID: <span className="text-green-700 text-lg">{registrationData?.registration_number}</span></p>
                 </div>
               </div>
               <div className="bg-orange-50 p-6 rounded-xl">
                 <h4 className="font-semibold text-lg mb-2">Registration Fee</h4>
-                <p className="text-gray-600 mb-4"><span className="line-through">₹500</span> <span className="text-2xl font-bold text-orange-600">₹199</span></p>
-                <button onClick={handlePayment} className="px-8 py-3 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600">Pay ₹199 & Get Login ID</button>
+                <p className="text-gray-600 mb-4"><span className="line-through">500</span> <span className="text-2xl font-bold text-orange-600">199 only</span></p>
+                <button onClick={handlePayment} className="px-8 py-3 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600">Pay 199 & Activate</button>
               </div>
             </div>
           )}
@@ -130,7 +180,7 @@ const OnlineClassLoginPage = () => {
           </div>
           {error && <div className="bg-red-100 text-red-700 p-3 rounded-lg mb-4">{error}</div>}
           <form onSubmit={handleSubmit} className="space-y-4">
-            <input type="text" value={form.registration_number} onChange={(e) => setForm({ ...form, registration_number: e.target.value })} className="w-full px-4 py-3 border rounded-lg" placeholder="Registration Number" required />
+            <input type="text" value={form.registration_number} onChange={(e) => setForm({ ...form, registration_number: e.target.value })} className="w-full px-4 py-3 border rounded-lg" placeholder="Registration Number / Login ID" required />
             <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full px-4 py-3 border rounded-lg" placeholder="Password" required />
             <button type="submit" disabled={loading} className="w-full py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 disabled:opacity-50">{loading ? 'Logging in...' : 'Login'}</button>
           </form>
@@ -165,8 +215,8 @@ const OnlineClassDashboard = () => {
             <div className="border rounded-lg p-6 text-center">
               <Play size={64} className="mx-auto text-blue-400 mb-4" />
               <h3 className="text-xl font-semibold text-gray-800 mb-2">Online Classes</h3>
-              <p className="text-gray-600 mb-4">Your online classes will appear here.</p>
-              <a href="https://wa.me/917903410828" target="_blank" rel="noopener noreferrer" className="inline-block px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">Contact for Schedule</a>
+              <p className="text-gray-600 mb-4">Your online classes will appear here. Contact us for schedule.</p>
+              <a href="https://wa.me/917903410828" target="_blank" rel="noopener noreferrer" className="inline-block px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">Contact via WhatsApp</a>
             </div>
           </div>
         </div>
@@ -175,55 +225,210 @@ const OnlineClassDashboard = () => {
   );
 };
 
-// Staff Registration
+// Staff Registration - COMPLETE with Photo, Signature, PAN, Aadhaar
 const StaffRegisterPage = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [registrationData, setRegistrationData] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [signaturePreview, setSignaturePreview] = useState(null);
+  
   const [form, setForm] = useState({
     name: '', father_name: '', email: '', mobile_number: '', dob: '', gender: '',
     address: '', district: '', state: 'Bihar', pin_code: '',
-    qualification: '', designation: '', joining_date: '', password: '', confirm_password: ''
+    qualification: '', designation: '', joining_date: '', 
+    password: '', confirm_password: '',
+    photo_file_id: '', signature_file_id: '', pan_file_id: '', aadhaar_file_id: ''
   });
+
+  const [uploads, setUploads] = useState({
+    photo: false, signature: false, pan: false, aadhaar: false
+  });
+
+  const handleFileUpload = async (file, type) => {
+    if (!file) {
+      if (type === 'photo') { setPhotoPreview(null); setForm(prev => ({ ...prev, photo_file_id: '' })); setUploads(prev => ({ ...prev, photo: false })); }
+      if (type === 'signature') { setSignaturePreview(null); setForm(prev => ({ ...prev, signature_file_id: '' })); setUploads(prev => ({ ...prev, signature: false })); }
+      return;
+    }
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      const res = await axios.post(`${API}/upload`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+      
+      if (type === 'photo') {
+        setForm(prev => ({ ...prev, photo_file_id: res.data.file_id }));
+        setPhotoPreview(URL.createObjectURL(file));
+        setUploads(prev => ({ ...prev, photo: true }));
+      } else if (type === 'signature') {
+        setForm(prev => ({ ...prev, signature_file_id: res.data.file_id }));
+        setSignaturePreview(URL.createObjectURL(file));
+        setUploads(prev => ({ ...prev, signature: true }));
+      } else if (type === 'pan') {
+        setForm(prev => ({ ...prev, pan_file_id: res.data.file_id }));
+        setUploads(prev => ({ ...prev, pan: true }));
+      } else if (type === 'aadhaar') {
+        setForm(prev => ({ ...prev, aadhaar_file_id: res.data.file_id }));
+        setUploads(prev => ({ ...prev, aadhaar: true }));
+      }
+      alert('File uploaded successfully!');
+    } catch (error) {
+      alert('Upload failed');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (form.password !== form.confirm_password) { alert('Passwords do not match'); return; }
+    if (!form.name || !form.email || !form.mobile_number) { alert('Please fill all required fields'); return; }
+    
     setLoading(true);
     try {
       const res = await axios.post(`${API}/staff/register`, form);
-      alert(`Registration successful! Your Staff ID: ${res.data.staff_id}`);
-      navigate('/staff/login');
+      setRegistrationData(res.data);
     } catch (error) {
       alert(error.response?.data?.detail || 'Registration failed');
     }
     setLoading(false);
   };
 
+  // If registration is complete, show success with Login ID
+  if (registrationData) {
+    return (
+      <div className="pt-20 min-h-screen bg-gray-50">
+        <div className="max-w-lg mx-auto px-4 py-12">
+          <div className="bg-white p-8 rounded-xl shadow-lg text-center">
+            <CheckCircle size={64} className="mx-auto text-green-600 mb-4" />
+            <h2 className="text-2xl font-bold text-green-800 mb-4">Registration Successful!</h2>
+            
+            <div className="bg-green-50 p-6 rounded-xl mb-6">
+              <p className="text-gray-600 mb-2">Your Staff Login ID:</p>
+              <p className="text-3xl font-bold text-green-700">{registrationData.staff_id}</p>
+              <p className="text-sm text-gray-500 mt-2">Please save this ID for login</p>
+            </div>
+            
+            <div className="space-y-3">
+              <button onClick={() => navigate('/staff/login')} className="w-full py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700">
+                Go to Login
+              </button>
+              <p className="text-gray-500 text-sm">Login to download your ID Card & Offer Letter</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pt-20 min-h-screen bg-gray-50">
-      <div className="max-w-2xl mx-auto px-4 py-12">
+      <div className="max-w-3xl mx-auto px-4 py-12">
         <div className="bg-white p-8 rounded-xl shadow-lg">
-          <div className="text-center mb-8"><Users size={48} className="mx-auto text-purple-600 mb-4" /><h2 className="text-2xl font-bold text-green-800">Staff Registration</h2></div>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Full Name *" required />
-              <input type="text" value={form.father_name} onChange={(e) => setForm({ ...form, father_name: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Father's Name *" required />
-              <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Email *" required />
-              <input type="tel" value={form.mobile_number} onChange={(e) => setForm({ ...form, mobile_number: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Mobile Number *" required />
-              <input type="date" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} className="w-full px-4 py-2 border rounded-lg" required />
-              <select value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="w-full px-4 py-2 border rounded-lg" required><option value="">Gender *</option><option>Male</option><option>Female</option><option>Other</option></select>
-              <input type="text" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full px-4 py-2 border rounded-lg col-span-2" placeholder="Address *" required />
-              <input type="text" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="District *" required />
-              <input type="text" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="State *" required />
-              <input type="text" value={form.pin_code} onChange={(e) => setForm({ ...form, pin_code: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Pin Code *" required />
-              <input type="text" value={form.qualification} onChange={(e) => setForm({ ...form, qualification: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Qualification *" required />
-              <input type="text" value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Designation *" required />
-              <input type="date" value={form.joining_date} onChange={(e) => setForm({ ...form, joining_date: e.target.value })} className="w-full px-4 py-2 border rounded-lg" required />
-              <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Password *" required minLength={6} />
-              <input type="password" value={form.confirm_password} onChange={(e) => setForm({ ...form, confirm_password: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Confirm Password *" required />
+          <div className="text-center mb-8">
+            <Users size={48} className="mx-auto text-purple-600 mb-4" />
+            <h2 className="text-2xl font-bold text-green-800">Staff Registration</h2>
+            <p className="text-gray-600">Fill the form to register as staff member</p>
+          </div>
+          
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Document Uploads */}
+            <div className="bg-purple-50 p-4 rounded-lg">
+              <h3 className="font-semibold text-purple-800 mb-4">Upload Documents</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <FileUploadBox 
+                  label="Photo *" 
+                  accept="image/*" 
+                  onUpload={(file) => handleFileUpload(file, 'photo')} 
+                  preview={photoPreview}
+                  type="image"
+                />
+                <FileUploadBox 
+                  label="Signature *" 
+                  accept="image/*" 
+                  onUpload={(file) => handleFileUpload(file, 'signature')} 
+                  preview={signaturePreview}
+                  type="image"
+                />
+                <FileUploadBox 
+                  label="PAN Card" 
+                  accept="image/*,.pdf" 
+                  onUpload={(file) => handleFileUpload(file, 'pan')} 
+                  uploaded={uploads.pan}
+                  type="document"
+                />
+                <FileUploadBox 
+                  label="Aadhaar Card" 
+                  accept="image/*,.pdf" 
+                  onUpload={(file) => handleFileUpload(file, 'aadhaar')} 
+                  uploaded={uploads.aadhaar}
+                  type="document"
+                />
+              </div>
             </div>
-            <button type="submit" disabled={loading} className="w-full py-3 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700 disabled:opacity-50">{loading ? 'Registering...' : 'Register'}</button>
+
+            {/* Personal Details */}
+            <div>
+              <h3 className="font-semibold text-gray-800 mb-4">Personal Details</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label className="block text-sm font-medium mb-1">Full Name *</label><input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required /></div>
+                <div><label className="block text-sm font-medium mb-1">Father's Name *</label><input type="text" value={form.father_name} onChange={(e) => setForm({ ...form, father_name: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required /></div>
+                <div><label className="block text-sm font-medium mb-1">Email ID *</label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required /></div>
+                <div><label className="block text-sm font-medium mb-1">Mobile Number *</label><input type="tel" value={form.mobile_number} onChange={(e) => setForm({ ...form, mobile_number: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required /></div>
+                <div><label className="block text-sm font-medium mb-1">Date of Birth *</label><input type="date" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required /></div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Gender *</label>
+                  <select value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required>
+                    <option value="">-- Select Gender --</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Address */}
+            <div>
+              <h3 className="font-semibold text-gray-800 mb-4">Address Details</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2"><label className="block text-sm font-medium mb-1">Address *</label><input type="text" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required /></div>
+                <div><label className="block text-sm font-medium mb-1">District *</label><input type="text" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required /></div>
+                <div><label className="block text-sm font-medium mb-1">State *</label><input type="text" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required /></div>
+                <div><label className="block text-sm font-medium mb-1">Pin Code *</label><input type="text" value={form.pin_code} onChange={(e) => setForm({ ...form, pin_code: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required /></div>
+              </div>
+            </div>
+
+            {/* Job Details */}
+            <div>
+              <h3 className="font-semibold text-gray-800 mb-4">Job Details</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label className="block text-sm font-medium mb-1">Qualification *</label><input type="text" value={form.qualification} onChange={(e) => setForm({ ...form, qualification: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="e.g., B.A., B.Sc., M.A." required /></div>
+                <div><label className="block text-sm font-medium mb-1">Designation *</label><input type="text" value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="e.g., Counselor, Executive" required /></div>
+                <div><label className="block text-sm font-medium mb-1">Joining Date *</label><input type="date" value={form.joining_date} onChange={(e) => setForm({ ...form, joining_date: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required /></div>
+              </div>
+            </div>
+
+            {/* Password */}
+            <div>
+              <h3 className="font-semibold text-gray-800 mb-4">Create Password</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label className="block text-sm font-medium mb-1">Password * (min 6 chars)</label><input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required minLength={6} /></div>
+                <div><label className="block text-sm font-medium mb-1">Confirm Password *</label><input type="password" value={form.confirm_password} onChange={(e) => setForm({ ...form, confirm_password: e.target.value })} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" required /></div>
+              </div>
+              {form.password && form.confirm_password && form.password !== form.confirm_password && (
+                <p className="text-red-500 text-sm mt-2">Passwords do not match</p>
+              )}
+            </div>
+
+            <button type="submit" disabled={loading} className="w-full py-3 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700 disabled:opacity-50 text-lg">
+              {loading ? 'Registering...' : 'Submit Registration'}
+            </button>
           </form>
+          
+          <div className="mt-6 text-center">
+            <Link to="/staff/login" className="text-purple-600 hover:underline">Already registered? Login here</Link>
+          </div>
         </div>
       </div>
     </div>
@@ -259,18 +464,18 @@ const StaffLoginPage = () => {
           <div className="text-center mb-8"><Users size={48} className="mx-auto text-purple-600 mb-4" /><h2 className="text-2xl font-bold text-green-800">Staff Login</h2></div>
           {error && <div className="bg-red-100 text-red-700 p-3 rounded-lg mb-4">{error}</div>}
           <form onSubmit={handleSubmit} className="space-y-4">
-            <input type="text" value={form.staff_id} onChange={(e) => setForm({ ...form, staff_id: e.target.value })} className="w-full px-4 py-3 border rounded-lg" placeholder="Staff ID" required />
-            <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full px-4 py-3 border rounded-lg" placeholder="Password" required />
+            <div><label className="block text-sm font-medium mb-1">Staff ID</label><input type="text" value={form.staff_id} onChange={(e) => setForm({ ...form, staff_id: e.target.value })} className="w-full px-4 py-3 border rounded-lg" placeholder="Enter your Staff ID" required /></div>
+            <div><label className="block text-sm font-medium mb-1">Password</label><input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full px-4 py-3 border rounded-lg" placeholder="Enter your password" required /></div>
             <button type="submit" disabled={loading} className="w-full py-3 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700 disabled:opacity-50">{loading ? 'Logging in...' : 'Login'}</button>
           </form>
-          <div className="mt-6 text-center"><Link to="/staff/register" className="text-purple-600 hover:underline">New Staff? Register</Link></div>
+          <div className="mt-6 text-center"><Link to="/staff/register" className="text-purple-600 hover:underline">New Staff? Register here</Link></div>
         </div>
       </div>
     </div>
   );
 };
 
-// Staff Dashboard with ID Card
+// Staff Dashboard with ID Card & Offer Letter Download
 const StaffDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -280,23 +485,31 @@ const StaffDashboard = () => {
 
   const downloadIDCard = () => {
     const content = `
-═══════════════════════════════════════
-       FUTURE EDUCATION ZONE
-          STAFF ID CARD
-═══════════════════════════════════════
+================================================================================
+                         FUTURE EDUCATION ZONE
+                           STAFF IDENTITY CARD
+================================================================================
 
-Staff ID      : ${user.staff_id}
-Name          : ${user.name}
-Father's Name : ${user.father_name}
-Designation   : ${user.designation}
-Mobile        : ${user.mobile_number}
-Email         : ${user.email}
-Joining Date  : ${user.joining_date}
+Staff ID        : ${user.staff_id}
+Name            : ${user.name}
+Father's Name   : ${user.father_name}
+Designation     : ${user.designation}
+Qualification   : ${user.qualification || 'N/A'}
 
-═══════════════════════════════════════
-        www.futureeducationzone.com
-           Contact: 7903410828
-═══════════════════════════════════════
+Email           : ${user.email}
+Mobile          : ${user.mobile_number}
+Joining Date    : ${user.joining_date}
+
+Address         : ${user.address || 'N/A'}
+District        : ${user.district || 'N/A'}
+State           : ${user.state || 'Bihar'}
+Pin Code        : ${user.pin_code || 'N/A'}
+
+================================================================================
+                    This is a system generated ID Card
+                      www.futureeducationzone.com
+                         Contact: 7903410828
+================================================================================
     `;
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -304,42 +517,136 @@ Joining Date  : ${user.joining_date}
     a.href = url;
     a.download = `ID_Card_${user.staff_id}.txt`;
     a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadOfferLetter = () => {
+    const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' });
+    const content = `
+================================================================================
+                         FUTURE EDUCATION ZONE
+                           OFFER LETTER
+================================================================================
+
+Date: ${today}
+
+To,
+${user.name}
+S/O ${user.father_name}
+${user.address || ''}, ${user.district || ''}, ${user.state || 'Bihar'} - ${user.pin_code || ''}
+
+Subject: Offer of Employment
+
+Dear ${user.name},
+
+We are pleased to offer you the position of "${user.designation}" at Future Education Zone.
+
+APPOINTMENT DETAILS:
+--------------------
+Staff ID        : ${user.staff_id}
+Designation     : ${user.designation}
+Qualification   : ${user.qualification || 'As per records'}
+Date of Joining : ${user.joining_date}
+Location        : Patna, Bihar
+
+TERMS & CONDITIONS:
+-------------------
+1. You will be on probation for a period of 6 months from the date of joining.
+2. During the probation period, either party can terminate the employment with 
+   7 days written notice.
+3. You are expected to maintain discipline and follow company policies.
+4. Your duties will be assigned by your reporting manager.
+5. This offer is subject to verification of your documents and credentials.
+
+We look forward to having you on our team and wish you a successful career 
+with Future Education Zone.
+
+Welcome aboard!
+
+Yours sincerely,
+
+
+_______________________
+Authorized Signatory
+Future Education Zone
+Patna, Bihar
+Contact: 7903410828
+Email: futureeducationzone81@gmail.com
+Website: www.futureeducationzone.com
+
+================================================================================
+                    This is a computer generated letter
+================================================================================
+    `;
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Offer_Letter_${user.staff_id}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
     <div className="pt-20 min-h-screen bg-gray-50">
-      <div className="max-w-4xl mx-auto px-4 py-8">
+      <div className="max-w-5xl mx-auto px-4 py-8">
         <div className="bg-white rounded-xl shadow-lg overflow-hidden">
           <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-6">
             <h1 className="text-2xl font-bold">Welcome, {user.name}</h1>
             <p className="text-purple-100">Staff Dashboard - {user.designation}</p>
           </div>
+          
           <div className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-              <div className="border rounded-lg p-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Staff Details */}
+              <div className="border rounded-lg p-6">
                 <h3 className="font-semibold text-lg text-purple-800 mb-4">Staff Details</h3>
-                <div className="space-y-2 text-sm">
-                  <p><span className="text-gray-600">Staff ID:</span> {user.staff_id}</p>
-                  <p><span className="text-gray-600">Name:</span> {user.name}</p>
-                  <p><span className="text-gray-600">Email:</span> {user.email}</p>
-                  <p><span className="text-gray-600">Mobile:</span> {user.mobile_number}</p>
-                  <p><span className="text-gray-600">Designation:</span> {user.designation}</p>
+                <div className="space-y-3 text-sm">
+                  <p><span className="text-gray-600 font-medium">Staff ID:</span> <span className="text-purple-700 font-bold">{user.staff_id}</span></p>
+                  <p><span className="text-gray-600 font-medium">Name:</span> {user.name}</p>
+                  <p><span className="text-gray-600 font-medium">Father's Name:</span> {user.father_name}</p>
+                  <p><span className="text-gray-600 font-medium">Email:</span> {user.email}</p>
+                  <p><span className="text-gray-600 font-medium">Mobile:</span> {user.mobile_number}</p>
+                  <p><span className="text-gray-600 font-medium">Designation:</span> {user.designation}</p>
+                  <p><span className="text-gray-600 font-medium">Qualification:</span> {user.qualification || 'N/A'}</p>
+                  <p><span className="text-gray-600 font-medium">Joining Date:</span> {user.joining_date}</p>
                 </div>
               </div>
-              <div className="border rounded-lg p-4">
+
+              {/* ID Card Preview & Downloads */}
+              <div className="border rounded-lg p-6">
                 <h3 className="font-semibold text-lg text-purple-800 mb-4">ID Card Preview</h3>
-                <div className="bg-gradient-to-br from-green-600 to-green-700 text-white p-4 rounded-lg">
-                  <div className="text-center mb-2"><p className="text-xs">FUTURE EDUCATION ZONE</p><p className="font-bold">STAFF ID CARD</p></div>
+                
+                {/* ID Card Visual */}
+                <div className="bg-gradient-to-br from-green-600 to-green-700 text-white p-4 rounded-lg mb-4">
+                  <div className="text-center mb-3 border-b border-green-400 pb-2">
+                    <p className="text-xs tracking-wider">FUTURE EDUCATION ZONE</p>
+                    <p className="font-bold text-sm">STAFF IDENTITY CARD</p>
+                  </div>
                   <div className="flex items-center space-x-4">
-                    <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center"><User size={32} /></div>
+                    <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
+                      <User size={32} />
+                    </div>
                     <div>
-                      <p className="font-bold">{user.name}</p>
+                      <p className="font-bold text-lg">{user.name}</p>
                       <p className="text-sm text-green-100">{user.designation}</p>
-                      <p className="text-xs text-green-200">ID: {user.staff_id}</p>
+                      <p className="text-xs text-green-200 mt-1">ID: {user.staff_id}</p>
                     </div>
                   </div>
+                  <div className="mt-3 pt-2 border-t border-green-400 text-xs text-green-100 text-center">
+                    Contact: 7903410828 | www.futureeducationzone.com
+                  </div>
                 </div>
-                <button onClick={downloadIDCard} className="mt-4 w-full py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center justify-center"><Download size={18} className="mr-2" /> Download ID Card</button>
+
+                {/* Download Buttons */}
+                <div className="space-y-3">
+                  <button onClick={downloadIDCard} className="w-full py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center justify-center font-medium">
+                    <Download size={18} className="mr-2" /> Download ID Card
+                  </button>
+                  <button onClick={downloadOfferLetter} className="w-full py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center justify-center font-medium">
+                    <FileText size={18} className="mr-2" /> Download Offer Letter
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -419,9 +726,9 @@ const AdminDashboard = () => {
         axios.get(`${API}/admin/staff`)
       ]);
       setStats(statsRes.data);
-      setStudents(studentsRes.data.students);
-      setOnlineStudents(onlineRes.data.students);
-      setStaff(staffRes.data.staff);
+      setStudents(studentsRes.data.students || []);
+      setOnlineStudents(onlineRes.data.students || []);
+      setStaff(staffRes.data.staff || []);
     } catch (error) { console.error('Error:', error); }
   };
 
@@ -434,12 +741,12 @@ const AdminDashboard = () => {
   };
 
   const deleteStudent = async (studentId) => {
-    if (!window.confirm('Are you sure?')) return;
+    if (!window.confirm('Are you sure you want to delete this student?')) return;
     try { await axios.delete(`${API}/students/${studentId}`); fetchData(); } catch (error) { alert('Failed'); }
   };
 
   const sendNotification = async () => {
-    if (!notification.title || !notification.message) { alert('Fill all fields'); return; }
+    if (!notification.title || !notification.message) { alert('Please fill all fields'); return; }
     try {
       await axios.post(`${API}/notifications`, notification);
       alert('Notification sent!');
@@ -504,7 +811,7 @@ const AdminDashboard = () => {
                     {onlineStudents.map((s, i) => (
                       <tr key={i} className="border-b"><td className="px-4 py-3 font-mono text-xs">{s.registration_number}</td><td className="px-4 py-3">{s.name}</td><td className="px-4 py-3">{s.mobile_number}</td><td className="px-4 py-3">{s.email || '-'}</td><td className="px-4 py-3">{s.course_name}</td></tr>
                     ))}
-                    {onlineStudents.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">No students</td></tr>}
+                    {onlineStudents.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">No online students</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -540,8 +847,8 @@ const AdminDashboard = () => {
               <div className="max-w-xl">
                 <h3 className="font-semibold text-lg mb-4">Send Notification</h3>
                 <div className="space-y-4">
-                  <input type="text" value={notification.title} onChange={(e) => setNotification({ ...notification, title: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Title" />
-                  <textarea value={notification.message} onChange={(e) => setNotification({ ...notification, message: e.target.value })} className="w-full px-4 py-2 border rounded-lg" rows={3} placeholder="Message" />
+                  <input type="text" value={notification.title} onChange={(e) => setNotification({ ...notification, title: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Notification Title" />
+                  <textarea value={notification.message} onChange={(e) => setNotification({ ...notification, message: e.target.value })} className="w-full px-4 py-2 border rounded-lg" rows={3} placeholder="Notification Message" />
                   <div className="grid grid-cols-2 gap-4">
                     <select value={notification.type} onChange={(e) => setNotification({ ...notification, type: e.target.value })} className="px-4 py-2 border rounded-lg"><option value="general">General</option><option value="offer">Offer</option><option value="scholarship">Scholarship</option><option value="status">Status Update</option></select>
                     <select value={notification.target} onChange={(e) => setNotification({ ...notification, target: e.target.value })} className="px-4 py-2 border rounded-lg"><option value="all">All</option><option value="students">Students Only</option><option value="staff">Staff Only</option></select>
