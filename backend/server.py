@@ -751,22 +751,94 @@ async def get_contacts():
     contacts = await db.contacts.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
     return {"contacts": contacts}
 
-# ==================== FILE UPLOAD ====================
+# ==================== FILE UPLOAD (Cloudinary + Fallback) ====================
+
+@api_router.get("/cloudinary/signature")
+async def get_cloudinary_signature(
+    resource_type: str = Query("image", enum=["image", "video", "raw"]),
+    folder: str = Query("uploads")
+):
+    """Generate signed upload params for direct Cloudinary upload from frontend"""
+    if not CLOUDINARY_CLOUD_NAME or not CLOUDINARY_API_SECRET:
+        raise HTTPException(status_code=503, detail="Cloudinary not configured")
+    
+    ALLOWED_FOLDERS = ("uploads", "students", "staff", "documents")
+    if folder not in ALLOWED_FOLDERS:
+        raise HTTPException(status_code=400, detail="Invalid folder")
+    
+    timestamp = int(time.time())
+    params = {
+        "timestamp": timestamp,
+        "folder": f"future_education_zone/{folder}",
+    }
+    
+    signature = cloudinary.utils.api_sign_request(params, CLOUDINARY_API_SECRET)
+    
+    return {
+        "signature": signature,
+        "timestamp": timestamp,
+        "cloud_name": CLOUDINARY_CLOUD_NAME,
+        "api_key": CLOUDINARY_API_KEY,
+        "folder": f"future_education_zone/{folder}",
+        "resource_type": resource_type
+    }
 
 @api_router.post("/upload")
-async def upload_file(file: UploadFile = File(...)):
+async def upload_file(file: UploadFile = File(...), folder: str = Form("uploads")):
+    """Upload file - uses Cloudinary if configured, else falls back to MongoDB storage"""
     try:
         contents = await file.read()
+        
+        # Try Cloudinary first
+        if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
+            try:
+                # Determine resource type
+                resource_type = "image"
+                if file.content_type and file.content_type.startswith("application/pdf"):
+                    resource_type = "raw"
+                
+                # Upload to Cloudinary
+                result = cloudinary.uploader.upload(
+                    contents,
+                    folder=f"future_education_zone/{folder}",
+                    resource_type=resource_type,
+                    public_id=f"{uuid.uuid4()}",
+                )
+                
+                # Save reference in DB
+                file_doc = {
+                    "id": str(uuid.uuid4()),
+                    "filename": file.filename,
+                    "content_type": file.content_type,
+                    "cloudinary_url": result.get("secure_url"),
+                    "cloudinary_public_id": result.get("public_id"),
+                    "storage": "cloudinary",
+                    "created_at": datetime.now(timezone.utc).isoformat()
+                }
+                await db.files.insert_one(file_doc)
+                
+                return {
+                    "success": True, 
+                    "file_id": file_doc['id'], 
+                    "filename": file.filename,
+                    "url": result.get("secure_url"),
+                    "storage": "cloudinary"
+                }
+            except Exception as e:
+                logger.warning(f"Cloudinary upload failed, falling back to MongoDB: {e}")
+        
+        # Fallback to MongoDB storage
         encoded = base64.b64encode(contents).decode('utf-8')
         file_doc = {
             "id": str(uuid.uuid4()),
             "filename": file.filename,
             "content_type": file.content_type,
             "data": encoded,
+            "storage": "mongodb",
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.files.insert_one(file_doc)
-        return {"success": True, "file_id": file_doc['id'], "filename": file.filename}
+        return {"success": True, "file_id": file_doc['id'], "filename": file.filename, "storage": "mongodb"}
     except Exception as e:
         logger.error(f"Upload error: {e}")
         raise HTTPException(status_code=500, detail="Upload failed")
@@ -777,6 +849,113 @@ async def get_file(file_id: str):
     if not file_doc:
         raise HTTPException(status_code=404, detail="File not found")
     return file_doc
+
+# ==================== SMS OTP VERIFICATION ====================
+
+class SendOTPRequest(BaseModel):
+    phone_number: str
+
+class VerifyOTPRequest(BaseModel):
+    phone_number: str
+    otp: str
+
+@api_router.post("/otp/send")
+async def send_otp(request: SendOTPRequest):
+    """Send OTP to phone number using Twilio or fallback to mock"""
+    phone = request.phone_number.strip()
+    
+    # Ensure phone has country code
+    if not phone.startswith("+"):
+        phone = "+91" + phone  # Default to India
+    
+    # Use Twilio if configured
+    if twilio_client and TWILIO_VERIFY_SERVICE:
+        try:
+            verification = twilio_client.verify.v2.services(TWILIO_VERIFY_SERVICE) \
+                .verifications.create(to=phone, channel="sms")
+            
+            # Log OTP request
+            await db.otp_logs.insert_one({
+                "phone": phone,
+                "status": verification.status,
+                "provider": "twilio",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
+            
+            return {"success": True, "status": verification.status, "message": "OTP sent successfully"}
+        except Exception as e:
+            logger.error(f"Twilio OTP error: {e}")
+            raise HTTPException(status_code=500, detail=f"Failed to send OTP: {str(e)}")
+    
+    # Mock OTP for testing (when Twilio not configured)
+    otp = str(random.randint(100000, 999999))
+    
+    # Store mock OTP in DB (expires in 10 minutes)
+    await db.otp_store.update_one(
+        {"phone": phone},
+        {
+            "$set": {
+                "otp": otp,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "expires_at": (datetime.now(timezone.utc).timestamp() + 600)  # 10 min
+            }
+        },
+        upsert=True
+    )
+    
+    logger.info(f"Mock OTP for {phone}: {otp}")
+    
+    return {
+        "success": True, 
+        "status": "pending",
+        "message": "OTP sent (MOCK MODE - check logs)",
+        "mock_otp": otp  # Only for testing, remove in production
+    }
+
+@api_router.post("/otp/verify")
+async def verify_otp(request: VerifyOTPRequest):
+    """Verify OTP"""
+    phone = request.phone_number.strip()
+    otp = request.otp.strip()
+    
+    if not phone.startswith("+"):
+        phone = "+91" + phone
+    
+    # Use Twilio if configured
+    if twilio_client and TWILIO_VERIFY_SERVICE:
+        try:
+            verification_check = twilio_client.verify.v2.services(TWILIO_VERIFY_SERVICE) \
+                .verification_checks.create(to=phone, code=otp)
+            
+            is_valid = verification_check.status == "approved"
+            
+            # Update log
+            await db.otp_logs.update_one(
+                {"phone": phone},
+                {"$set": {"verified": is_valid, "verified_at": datetime.now(timezone.utc).isoformat()}}
+            )
+            
+            return {"success": is_valid, "status": verification_check.status}
+        except Exception as e:
+            logger.error(f"Twilio verify error: {e}")
+            raise HTTPException(status_code=400, detail="Invalid OTP")
+    
+    # Mock verification
+    stored = await db.otp_store.find_one({"phone": phone})
+    if not stored:
+        raise HTTPException(status_code=400, detail="No OTP found for this number")
+    
+    # Check expiry
+    if stored.get("expires_at", 0) < datetime.now(timezone.utc).timestamp():
+        raise HTTPException(status_code=400, detail="OTP expired")
+    
+    if stored.get("otp") != otp:
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+    
+    # Mark as verified
+    await db.otp_store.delete_one({"phone": phone})
+    
+    return {"success": True, "status": "approved"}
 
 # ==================== SEED DATA ====================
 
