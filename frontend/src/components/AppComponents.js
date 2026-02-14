@@ -319,6 +319,8 @@ const BannerSlider = () => {
     { image: '/images/banner1.png', alt: 'Bihar Student Credit Card' },
     { image: '/images/banner2.png', alt: 'Free Education Support' },
     { image: '/images/banner3.png', alt: 'Special Offer' },
+    { image: '/images/medical_courses.png', alt: 'Medical Courses' },
+    { image: '/images/paramedical_courses.png', alt: 'Paramedical Courses' },
   ];
 
   useEffect(() => {
