@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private ProgressBar progressBar;
-    private static final String WEBSITE_URL = "https://156e3951-7587-4cd8-8735-897fa4d3b9b6.preview.emergentagent.com";
+    private static final String WEBSITE_URL = "https://fez-dev.preview.emergentagent.com";
     private ValueCallback<Uri[]> filePathCallback;
     private static final int FILE_CHOOSER_REQUEST = 1;
 

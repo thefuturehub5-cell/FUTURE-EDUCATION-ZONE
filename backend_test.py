@@ -10,7 +10,7 @@ from datetime import datetime
 import uuid
 
 class FutureEducationZoneAPITester:
-    def __init__(self, base_url="https://future-edu-zone.preview.emergentagent.com"):
+    def __init__(self, base_url="https://fez-dev.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.tests_run = 0
@@ -486,7 +486,7 @@ class FutureEducationZoneAPITester:
 def main():
     """Main function"""
     # You can override the base URL if needed
-    base_url = sys.argv[1] if len(sys.argv) > 1 else "https://future-edu-zone.preview.emergentagent.com"
+    base_url = sys.argv[1] if len(sys.argv) > 1 else "https://fez-dev.preview.emergentagent.com"
     
     tester = FutureEducationZoneAPITester(base_url)
     return tester.run_all_tests()
