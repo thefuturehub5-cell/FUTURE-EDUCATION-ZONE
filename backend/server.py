@@ -278,6 +278,7 @@ class StaffRegistration(BaseModel):
     designation: str
     joining_date: str
     photo_file_id: Optional[str] = ""
+    signature_file_id: Optional[str] = ""
     aadhaar_file_id: Optional[str] = ""
     pan_file_id: Optional[str] = ""
     password: str
