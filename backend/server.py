@@ -503,10 +503,12 @@ async def register_online_student(student: OnlineClassStudentCreate):
     if existing:
         raise HTTPException(status_code=400, detail="Mobile number already registered")
     
+    student_data = student.model_dump()
+    student_data['password'] = hash_password(student.password)
+    
     student_obj = OnlineClassStudent(
-        **student.model_dump(),
-        registration_number=generate_registration_number("OC"),
-        password=hash_password(student.password)
+        **student_data,
+        registration_number=generate_registration_number("OC")
     )
     
     doc = student_obj.model_dump()
