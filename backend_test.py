@@ -486,7 +486,7 @@ class FutureEducationZoneAPITester:
 def main():
     """Main function"""
     # You can override the base URL if needed
-    base_url = sys.argv[1] if len(sys.argv) > 1 else "https://github-setup-help-1.preview.emergentagent.com"
+    base_url = sys.argv[1] if len(sys.argv) > 1 else "https://future-edu-zone.preview.emergentagent.com"
     
     tester = FutureEducationZoneAPITester(base_url)
     return tester.run_all_tests()
