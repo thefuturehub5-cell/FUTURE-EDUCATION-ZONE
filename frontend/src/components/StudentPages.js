@@ -306,6 +306,13 @@ const StudentRegisterPage = () => {
   const [photoPreview, setPhotoPreview] = useState(null);
   const [signaturePreview, setSignaturePreview] = useState(null);
   
+  // OTP State
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpError, setOtpError] = useState('');
+  
   const [form, setForm] = useState({
     full_name: '', father_name: '', mother_name: '', dob: '', gender: '',
     mobile_number: '', alternate_mobile: '', email: '',
@@ -344,6 +351,46 @@ const StudentRegisterPage = () => {
       setCourses([]);
     }
   }, [form.department]);
+
+  // Send OTP
+  const sendOTP = async () => {
+    if (!form.mobile_number || form.mobile_number.length < 10) {
+      setOtpError('Please enter valid 10-digit mobile number');
+      return;
+    }
+    setOtpLoading(true);
+    setOtpError('');
+    try {
+      const res = await axios.post(`${API}/otp/send`, { phone_number: form.mobile_number });
+      setOtpSent(true);
+      alert('OTP sent to your mobile number!');
+    } catch (error) {
+      setOtpError(error.response?.data?.detail || 'Failed to send OTP');
+    }
+    setOtpLoading(false);
+  };
+
+  // Verify OTP
+  const verifyOTP = async () => {
+    if (!otp || otp.length !== 6) {
+      setOtpError('Please enter 6-digit OTP');
+      return;
+    }
+    setOtpLoading(true);
+    setOtpError('');
+    try {
+      const res = await axios.post(`${API}/otp/verify`, { phone_number: form.mobile_number, otp: otp });
+      if (res.data.success) {
+        setOtpVerified(true);
+        alert('Mobile number verified successfully!');
+      } else {
+        setOtpError('Invalid OTP');
+      }
+    } catch (error) {
+      setOtpError(error.response?.data?.detail || 'Invalid OTP');
+    }
+    setOtpLoading(false);
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
