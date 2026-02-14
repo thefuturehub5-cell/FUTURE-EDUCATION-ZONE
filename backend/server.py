@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Form
+from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Form, Query
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -44,9 +44,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# ==================== MODELS ====================
+# ==================== COURSE DATA ====================
 
-# Course data structure
 DEPARTMENTS_COURSES = {
     "General Higher Education": [
         "B.A. (All Subjects)", "B.Sc. (All Subjects)", "B.Com. (All Subjects)",
@@ -88,9 +87,16 @@ DEPARTMENTS_COURSES = {
     "Paramedical": [
         "B.Sc. Nursing",
         "General Nursing and Midwifery (G.N.M.)",
+        "A.N.M. (Auxiliary Nurse Midwifery)",
         "Bachelor of Physiotherapy",
         "Bachelor of Occupational Therapy",
-        "Bachelor of Pharmacy (B.Pharm)"
+        "BMLT (Bachelor in Medical Lab Technology)",
+        "DMLT (Diploma in Medical Lab Technology)"
+    ],
+    "Pharmacy": [
+        "B.Pharm (Bachelor of Pharmacy)",
+        "D.Pharm (Diploma in Pharmacy)",
+        "M.Pharm (Master of Pharmacy)"
     ],
     "Food, Media & Fashion": [
         "Diploma in Food, Nutrition / Dietetics",
@@ -110,19 +116,25 @@ DEPARTMENTS_COURSES = {
         "Master of Business Administration (M.B.A.)",
         "Bachelor of Fine Arts (B.F.A.)"
     ],
+    "Law": [
+        "B.L. / LL.B. (5 Year Integrated Course)",
+        "LL.B. (3 Year Course)",
+        "LL.M. (Master of Laws)"
+    ],
+    "Education, Yoga & Physical": [
+        "Bachelor in Yoga (After +2)",
+        "B.P.Ed. (Bachelor of Physical Education)",
+        "B.A./B.Sc.-B.Ed. (Integrated)",
+        "M.Sc./M.Tech Integrated"
+    ],
+    "Traditional Courses": [
+        "Aalim",
+        "Shashtri"
+    ],
     "Others": [
         "Degree / Diploma in Aeronautical, Pilot Training, Shipping",
         "Polytechnic (Technical Diploma Courses)",
         "Diploma in Food Processing / Food Production"
-    ],
-    "Pharmacy": [
-        "B.Pharm (Bachelor of Pharmacy)",
-        "D.Pharm (Diploma in Pharmacy)"
-    ],
-    "Nursing": [
-        "B.Sc. Nursing",
-        "G.N.M. (General Nursing and Midwifery)",
-        "A.N.M. (Auxiliary Nurse Midwifery)"
     ],
     "Certificate Courses": [
         "DCA (Diploma in Computer Application)",
@@ -132,13 +144,13 @@ DEPARTMENTS_COURSES = {
     ]
 }
 
-# Online Class Courses
 ONLINE_CLASS_COURSES = [
     "DCA", "DTP", "TALLY", "ADCA", "ANM", "GNM", 
     "B.SC Nursing", "BBA", "BCA", "B.PHARMA", "D.PHARMA"
 ]
 
-# Student Registration Model
+# ==================== MODELS ====================
+
 class StudentRegistration(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
@@ -146,7 +158,6 @@ class StudentRegistration(BaseModel):
     registration_number: str = ""
     application_id: str = ""
     
-    # Basic Details
     full_name: str
     father_name: str
     mother_name: str
@@ -156,7 +167,6 @@ class StudentRegistration(BaseModel):
     alternate_mobile: Optional[str] = ""
     email: EmailStr
     
-    # Address Details
     village_city: str
     post_office: str
     police_station: str
@@ -164,32 +174,27 @@ class StudentRegistration(BaseModel):
     state: str
     pin_code: str
     
-    # Education Details
     qualification: str
     board_university: str
     passing_year: str
     marks_percentage: str
     
-    # Course Selection
     department: str
     course_name: str
     mode_of_study: str
     
-    # Documents (stored as base64 or file paths)
     photo_url: Optional[str] = ""
     aadhaar_url: Optional[str] = ""
     marksheet_10th_url: Optional[str] = ""
     marksheet_12th_url: Optional[str] = ""
     
-    # Login
     password: str
     
-    # Payment
     payment_status: str = "Pending"
     payment_id: Optional[str] = ""
     order_id: Optional[str] = ""
+    application_status: str = "Submitted"  # Submitted, Under Review, Approved, Rejected
     
-    # Timestamps
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -217,7 +222,6 @@ class StudentRegistrationCreate(BaseModel):
     mode_of_study: str
     password: str
 
-# Online Class Student Model
 class OnlineClassStudent(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
@@ -229,6 +233,7 @@ class OnlineClassStudent(BaseModel):
     whatsapp_number: str
     course_name: str
     password: str
+    status: str = "Active"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class OnlineClassStudentCreate(BaseModel):
@@ -240,22 +245,55 @@ class OnlineClassStudentCreate(BaseModel):
     password: str
 
 # Staff Model
-class Staff(BaseModel):
+class StaffRegistration(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    staff_id: str
+    staff_id: str = ""
     name: str
+    father_name: str
     email: str
+    mobile_number: str
+    dob: str
+    gender: str
+    address: str
+    district: str
+    state: str
+    pin_code: str
+    qualification: str
+    designation: str
+    joining_date: str
+    
+    photo_url: Optional[str] = ""
+    aadhaar_url: Optional[str] = ""
+    pan_url: Optional[str] = ""
+    
     password: str
     role: str = "staff"
+    status: str = "Active"
+    
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class StaffRegistrationCreate(BaseModel):
+    name: str
+    father_name: str
+    email: str
+    mobile_number: str
+    dob: str
+    gender: str
+    address: str
+    district: str
+    state: str
+    pin_code: str
+    qualification: str
+    designation: str
+    joining_date: str
+    password: str
 
 class StaffLogin(BaseModel):
     staff_id: str
     password: str
 
-# Login Models
 class StudentLogin(BaseModel):
     registration_number: str
     password: str
@@ -264,10 +302,9 @@ class OnlineStudentLogin(BaseModel):
     registration_number: str
     password: str
 
-# Payment Models
 class CreateOrderRequest(BaseModel):
     student_id: str
-    amount: int = 19900  # ₹199 in paise
+    amount: int = 19900
 
 class VerifyPaymentRequest(BaseModel):
     razorpay_order_id: str
@@ -275,7 +312,6 @@ class VerifyPaymentRequest(BaseModel):
     razorpay_signature: str
     student_id: str
 
-# Contact Form Model
 class ContactForm(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
@@ -286,6 +322,35 @@ class ContactForm(BaseModel):
     message: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class Notification(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    message: str
+    type: str  # offer, scholarship, status, general
+    target: str = "all"  # all, students, staff
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    is_active: bool = True
+
+class NotificationCreate(BaseModel):
+    title: str
+    message: str
+    type: str
+    target: str = "all"
+
+class UpdateApplicationStatus(BaseModel):
+    application_status: str
+
+class UpdateStudentDetails(BaseModel):
+    full_name: Optional[str] = None
+    mobile_number: Optional[str] = None
+    email: Optional[str] = None
+    department: Optional[str] = None
+    course_name: Optional[str] = None
+    application_status: Optional[str] = None
+    payment_status: Optional[str] = None
+
 # ==================== HELPER FUNCTIONS ====================
 
 def generate_registration_number(prefix="FEZ"):
@@ -295,6 +360,9 @@ def generate_registration_number(prefix="FEZ"):
 
 def generate_application_id():
     return f"APP{datetime.now().strftime('%Y%m%d')}{str(uuid.uuid4().int)[:6]}"
+
+def generate_staff_id():
+    return f"STAFF{datetime.now().strftime('%Y%m%d')}{str(uuid.uuid4().int)[:4]}"
 
 def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
@@ -336,7 +404,6 @@ async def get_online_class_courses():
 
 @api_router.post("/students/register")
 async def register_student(student: StudentRegistrationCreate):
-    # Check if email or mobile already exists
     existing = await db.students.find_one({
         "$or": [
             {"email": student.email},
@@ -346,7 +413,6 @@ async def register_student(student: StudentRegistrationCreate):
     if existing:
         raise HTTPException(status_code=400, detail="Email or mobile number already registered")
     
-    # Create student object
     student_obj = StudentRegistration(
         **student.model_dump(),
         registration_number=generate_registration_number(),
@@ -354,7 +420,6 @@ async def register_student(student: StudentRegistrationCreate):
         password=hash_password(student.password)
     )
     
-    # Save to database
     doc = student_obj.model_dump()
     doc['created_at'] = doc['created_at'].isoformat()
     doc['updated_at'] = doc['updated_at'].isoformat()
@@ -381,7 +446,6 @@ async def student_login(login: StudentLogin):
     if not verify_password(login.password, student['password']):
         raise HTTPException(status_code=401, detail="Invalid password")
     
-    # Remove password from response
     student.pop('password', None)
     return {"success": True, "student": student}
 
@@ -392,21 +456,47 @@ async def get_student(student_id: str):
         raise HTTPException(status_code=404, detail="Student not found")
     return student
 
-@api_router.get("/students/by-registration/{reg_number}")
-async def get_student_by_registration(reg_number: str):
-    student = await db.students.find_one(
-        {"registration_number": reg_number}, 
-        {"_id": 0, "password": 0}
+@api_router.put("/students/{student_id}")
+async def update_student(student_id: str, update_data: UpdateStudentDetails):
+    update_dict = {k: v for k, v in update_data.model_dump().items() if v is not None}
+    if not update_dict:
+        raise HTTPException(status_code=400, detail="No data to update")
+    
+    update_dict['updated_at'] = datetime.now(timezone.utc).isoformat()
+    
+    result = await db.students.update_one(
+        {"id": student_id},
+        {"$set": update_dict}
     )
-    if not student:
+    
+    if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Student not found")
-    return student
+    
+    return {"success": True, "message": "Student updated successfully"}
+
+@api_router.put("/students/{student_id}/status")
+async def update_student_status(student_id: str, status: UpdateApplicationStatus):
+    result = await db.students.update_one(
+        {"id": student_id},
+        {"$set": {"application_status": status.application_status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Student not found")
+    
+    return {"success": True, "message": "Status updated successfully"}
+
+@api_router.delete("/students/{student_id}")
+async def delete_student(student_id: str):
+    result = await db.students.delete_one({"id": student_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Student not found")
+    return {"success": True, "message": "Student deleted successfully"}
 
 # ==================== ONLINE CLASS STUDENT ====================
 
 @api_router.post("/online-students/register")
 async def register_online_student(student: OnlineClassStudentCreate):
-    # Check if mobile already exists
     existing = await db.online_students.find_one({"mobile_number": student.mobile_number})
     if existing:
         raise HTTPException(status_code=400, detail="Mobile number already registered")
@@ -445,6 +535,34 @@ async def online_student_login(login: OnlineStudentLogin):
 
 # ==================== STAFF ====================
 
+@api_router.post("/staff/register")
+async def register_staff(staff: StaffRegistrationCreate):
+    existing = await db.staff.find_one({
+        "$or": [
+            {"email": staff.email},
+            {"mobile_number": staff.mobile_number}
+        ]
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="Email or mobile already registered")
+    
+    staff_obj = StaffRegistration(
+        **staff.model_dump(),
+        staff_id=generate_staff_id(),
+        password=hash_password(staff.password)
+    )
+    
+    doc = staff_obj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    
+    await db.staff.insert_one(doc)
+    
+    return {
+        "success": True,
+        "message": "Staff registration successful!",
+        "staff_id": staff_obj.staff_id
+    }
+
 @api_router.post("/staff/login")
 async def staff_login(login: StaffLogin):
     staff = await db.staff.find_one({"staff_id": login.staff_id}, {"_id": 0})
@@ -457,22 +575,128 @@ async def staff_login(login: StaffLogin):
     staff.pop('password', None)
     return {"success": True, "staff": staff}
 
-@api_router.get("/staff/students")
-async def get_all_students():
-    students = await db.students.find({}, {"_id": 0, "password": 0}).to_list(1000)
-    return {"students": students}
+@api_router.get("/staff/{staff_id}/id-card")
+async def get_staff_id_card(staff_id: str):
+    staff = await db.staff.find_one({"staff_id": staff_id}, {"_id": 0, "password": 0})
+    if not staff:
+        raise HTTPException(status_code=404, detail="Staff not found")
+    return {"id_card_data": staff}
 
-@api_router.get("/staff/online-students")
-async def get_all_online_students():
+@api_router.get("/staff/all")
+async def get_all_staff():
+    staff_list = await db.staff.find({}, {"_id": 0, "password": 0}).to_list(1000)
+    return {"staff": staff_list}
+
+@api_router.put("/staff/{staff_id}")
+async def update_staff(staff_id: str, update_data: dict):
+    update_data.pop('password', None)
+    update_data.pop('staff_id', None)
+    
+    result = await db.staff.update_one(
+        {"staff_id": staff_id},
+        {"$set": update_data}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Staff not found")
+    
+    return {"success": True, "message": "Staff updated successfully"}
+
+@api_router.delete("/staff/{staff_id}")
+async def delete_staff(staff_id: str):
+    result = await db.staff.delete_one({"staff_id": staff_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Staff not found")
+    return {"success": True, "message": "Staff deleted successfully"}
+
+# ==================== ADMIN/CRM ROUTES ====================
+
+@api_router.get("/admin/students")
+async def admin_get_all_students(
+    status: Optional[str] = None,
+    payment: Optional[str] = None,
+    department: Optional[str] = None
+):
+    query = {}
+    if status:
+        query["application_status"] = status
+    if payment:
+        query["payment_status"] = payment
+    if department:
+        query["department"] = department
+    
+    students = await db.students.find(query, {"_id": 0, "password": 0}).to_list(1000)
+    return {"students": students, "count": len(students)}
+
+@api_router.get("/admin/online-students")
+async def admin_get_online_students():
     students = await db.online_students.find({}, {"_id": 0, "password": 0}).to_list(1000)
-    return {"students": students}
+    return {"students": students, "count": len(students)}
+
+@api_router.get("/admin/staff")
+async def admin_get_all_staff():
+    staff = await db.staff.find({}, {"_id": 0, "password": 0}).to_list(1000)
+    return {"staff": staff, "count": len(staff)}
+
+@api_router.get("/admin/payments")
+async def admin_get_payments():
+    students = await db.students.find(
+        {"payment_status": {"$in": ["Success", "Pending", "Failed"]}},
+        {"_id": 0, "id": 1, "registration_number": 1, "full_name": 1, "mobile_number": 1, 
+         "payment_status": 1, "payment_id": 1, "order_id": 1, "created_at": 1}
+    ).to_list(1000)
+    return {"payments": students}
+
+@api_router.get("/admin/stats")
+async def admin_get_stats():
+    total_students = await db.students.count_documents({})
+    paid_students = await db.students.count_documents({"payment_status": "Success"})
+    pending_students = await db.students.count_documents({"payment_status": "Pending"})
+    online_students = await db.online_students.count_documents({})
+    total_staff = await db.staff.count_documents({})
+    total_contacts = await db.contacts.count_documents({})
+    
+    return {
+        "total_students": total_students,
+        "paid_students": paid_students,
+        "pending_students": pending_students,
+        "online_students": online_students,
+        "total_staff": total_staff,
+        "total_contacts": total_contacts
+    }
+
+# ==================== NOTIFICATIONS ====================
+
+@api_router.post("/notifications")
+async def create_notification(notif: NotificationCreate):
+    notif_obj = Notification(**notif.model_dump())
+    doc = notif_obj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    
+    await db.notifications.insert_one(doc)
+    return {"success": True, "message": "Notification created", "id": notif_obj.id}
+
+@api_router.get("/notifications")
+async def get_notifications(target: Optional[str] = None):
+    query = {"is_active": True}
+    if target:
+        query["target"] = {"$in": [target, "all"]}
+    
+    notifications = await db.notifications.find(query, {"_id": 0}).sort("created_at", -1).to_list(50)
+    return {"notifications": notifications}
+
+@api_router.delete("/notifications/{notif_id}")
+async def delete_notification(notif_id: str):
+    result = await db.notifications.delete_one({"id": notif_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    return {"success": True, "message": "Notification deleted"}
 
 # ==================== PAYMENT (RAZORPAY) ====================
 
 @api_router.post("/payment/create-order")
 async def create_payment_order(request: CreateOrderRequest):
     if not razorpay_client:
-        # Return mock order for testing without Razorpay keys
         mock_order_id = f"order_mock_{uuid.uuid4().hex[:16]}"
         return {
             "order_id": mock_order_id,
@@ -491,7 +715,6 @@ async def create_payment_order(request: CreateOrderRequest):
         }
         order = razorpay_client.order.create(data=order_data)
         
-        # Update student with order_id
         await db.students.update_one(
             {"id": request.student_id},
             {"$set": {"order_id": order['id']}}
@@ -510,7 +733,6 @@ async def create_payment_order(request: CreateOrderRequest):
 @api_router.post("/payment/verify")
 async def verify_payment(request: VerifyPaymentRequest):
     if not razorpay_client:
-        # Mock verification for testing
         await db.students.update_one(
             {"id": request.student_id},
             {"$set": {
@@ -522,7 +744,6 @@ async def verify_payment(request: VerifyPaymentRequest):
         return {"success": True, "message": "Payment verified (mock mode)"}
     
     try:
-        # Verify signature
         params_dict = {
             'razorpay_order_id': request.razorpay_order_id,
             'razorpay_payment_id': request.razorpay_payment_id,
@@ -530,7 +751,6 @@ async def verify_payment(request: VerifyPaymentRequest):
         }
         razorpay_client.utility.verify_payment_signature(params_dict)
         
-        # Update payment status
         await db.students.update_one(
             {"id": request.student_id},
             {"$set": {
@@ -543,19 +763,11 @@ async def verify_payment(request: VerifyPaymentRequest):
         return {"success": True, "message": "Payment verified successfully"}
     except Exception as e:
         logger.error(f"Payment verification failed: {e}")
-        # Update as failed
         await db.students.update_one(
             {"id": request.student_id},
             {"$set": {"payment_status": "Failed"}}
         )
         raise HTTPException(status_code=400, detail="Payment verification failed")
-
-@api_router.get("/payment/status/{student_id}")
-async def get_payment_status(student_id: str):
-    student = await db.students.find_one({"id": student_id}, {"_id": 0, "payment_status": 1})
-    if not student:
-        raise HTTPException(status_code=404, detail="Student not found")
-    return {"payment_status": student.get('payment_status', 'Pending')}
 
 # ==================== CONTACT ====================
 
@@ -566,16 +778,19 @@ async def submit_contact(contact: ContactForm):
     await db.contacts.insert_one(doc)
     return {"success": True, "message": "Message sent successfully!"}
 
+@api_router.get("/contacts")
+async def get_contacts():
+    contacts = await db.contacts.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"contacts": contacts}
+
 # ==================== FILE UPLOAD ====================
 
 @api_router.post("/upload")
 async def upload_file(file: UploadFile = File(...)):
     try:
         contents = await file.read()
-        # Convert to base64 for storage
         encoded = base64.b64encode(contents).decode('utf-8')
         
-        # Save file info to database
         file_doc = {
             "id": str(uuid.uuid4()),
             "filename": file.filename,
@@ -594,35 +809,39 @@ async def upload_file(file: UploadFile = File(...)):
         logger.error(f"File upload error: {e}")
         raise HTTPException(status_code=500, detail="File upload failed")
 
-@api_router.get("/files/{file_id}")
-async def get_file(file_id: str):
-    file_doc = await db.files.find_one({"id": file_id}, {"_id": 0})
-    if not file_doc:
-        raise HTTPException(status_code=404, detail="File not found")
-    return file_doc
-
 # ==================== SEED DATA ====================
 
-@api_router.post("/seed/staff")
-async def seed_staff():
-    # Create default staff
-    default_staff = Staff(
-        staff_id="STAFF001",
-        name="Admin User",
-        email="admin@futureeducationzone.com",
-        password=hash_password("admin123"),
-        role="admin"
-    )
+@api_router.post("/seed/admin")
+async def seed_admin():
+    admin_data = {
+        "id": str(uuid.uuid4()),
+        "staff_id": "ADMIN001",
+        "name": "Admin User",
+        "father_name": "Admin Father",
+        "email": "admin@futureeducationzone.com",
+        "mobile_number": "7903410828",
+        "dob": "1990-01-01",
+        "gender": "Male",
+        "address": "Patna",
+        "district": "Patna",
+        "state": "Bihar",
+        "pin_code": "800001",
+        "qualification": "MBA",
+        "designation": "Administrator",
+        "joining_date": "2024-01-01",
+        "password": hash_password("admin123"),
+        "role": "admin",
+        "status": "Active",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
     
-    existing = await db.staff.find_one({"staff_id": "STAFF001"})
+    existing = await db.staff.find_one({"staff_id": "ADMIN001"})
     if not existing:
-        doc = default_staff.model_dump()
-        doc['created_at'] = doc['created_at'].isoformat()
-        await db.staff.insert_one(doc)
-        return {"success": True, "message": "Staff seeded", "staff_id": "STAFF001", "password": "admin123"}
-    return {"success": True, "message": "Staff already exists", "staff_id": "STAFF001"}
+        await db.staff.insert_one(admin_data)
+        return {"success": True, "message": "Admin seeded", "staff_id": "ADMIN001", "password": "admin123"}
+    return {"success": True, "message": "Admin already exists", "staff_id": "ADMIN001"}
 
-# Include the router in the main app
+# Include the router
 app.include_router(api_router)
 
 app.add_middleware(
