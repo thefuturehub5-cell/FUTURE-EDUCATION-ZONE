@@ -844,16 +844,170 @@ const AdminDashboard = () => {
             )}
 
             {activeTab === 'notifications' && (
-              <div className="max-w-xl">
+              <div className="max-w-3xl">
                 <h3 className="font-semibold text-lg mb-4">Send Notification</h3>
-                <div className="space-y-4">
-                  <input type="text" value={notification.title} onChange={(e) => setNotification({ ...notification, title: e.target.value })} className="w-full px-4 py-2 border rounded-lg" placeholder="Notification Title" />
-                  <textarea value={notification.message} onChange={(e) => setNotification({ ...notification, message: e.target.value })} className="w-full px-4 py-2 border rounded-lg" rows={3} placeholder="Notification Message" />
-                  <div className="grid grid-cols-2 gap-4">
-                    <select value={notification.type} onChange={(e) => setNotification({ ...notification, type: e.target.value })} className="px-4 py-2 border rounded-lg"><option value="general">General</option><option value="offer">Offer</option><option value="scholarship">Scholarship</option><option value="status">Status Update</option></select>
-                    <select value={notification.target} onChange={(e) => setNotification({ ...notification, target: e.target.value })} className="px-4 py-2 border rounded-lg"><option value="all">All</option><option value="students">Students Only</option><option value="staff">Staff Only</option></select>
+                
+                {/* Quick Templates */}
+                <div className="mb-6">
+                  <p className="text-sm font-medium text-gray-600 mb-3">Quick Templates (Click to use)</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <button 
+                      type="button"
+                      onClick={() => setNotification({ 
+                        title: '🎯 Free Career Test', 
+                        message: 'Free Career Test – Aaj Apply Karein! Apna career direction janein. Limited slots available.', 
+                        type: 'test', 
+                        target: 'all' 
+                      })}
+                      className="p-3 bg-blue-50 border-2 border-blue-200 rounded-lg text-left hover:border-blue-400 hover:bg-blue-100 transition-all"
+                    >
+                      <span className="text-2xl">🎯</span>
+                      <p className="font-semibold text-blue-800 mt-1">Career Test</p>
+                      <p className="text-xs text-blue-600">Free Career Guidance</p>
+                    </button>
+                    
+                    <button 
+                      type="button"
+                      onClick={() => setNotification({ 
+                        title: '🎓 Scholarship Alert!', 
+                        message: 'Scholarship Form Open – Limited Seats! Bihar Student Credit Card ke liye abhi apply karein. 4 Lakh tak ki help.', 
+                        type: 'scholarship', 
+                        target: 'all' 
+                      })}
+                      className="p-3 bg-green-50 border-2 border-green-200 rounded-lg text-left hover:border-green-400 hover:bg-green-100 transition-all"
+                    >
+                      <span className="text-2xl">🎓</span>
+                      <p className="font-semibold text-green-800 mt-1">Scholarship</p>
+                      <p className="text-xs text-green-600">BSCC & Financial Aid</p>
+                    </button>
+                    
+                    <button 
+                      type="button"
+                      onClick={() => setNotification({ 
+                        title: '🏫 New Batch Starting!', 
+                        message: 'New Batch Starting Soon – Enquiry Now! Computer courses, Nursing, Pharmacy aur bahut kuch. Jaldi register karein!', 
+                        type: 'offer', 
+                        target: 'all' 
+                      })}
+                      className="p-3 bg-orange-50 border-2 border-orange-200 rounded-lg text-left hover:border-orange-400 hover:bg-orange-100 transition-all"
+                    >
+                      <span className="text-2xl">🏫</span>
+                      <p className="font-semibold text-orange-800 mt-1">New Batch</p>
+                      <p className="text-xs text-orange-600">Course Enrollment</p>
+                    </button>
+                    
+                    <button 
+                      type="button"
+                      onClick={() => setNotification({ 
+                        title: '🔥 Special Offer!', 
+                        message: 'Registration Fee ₹500 sirf ₹199 mein! Limited time offer. Abhi apply karein aur save karein!', 
+                        type: 'offer', 
+                        target: 'all' 
+                      })}
+                      className="p-3 bg-red-50 border-2 border-red-200 rounded-lg text-left hover:border-red-400 hover:bg-red-100 transition-all"
+                    >
+                      <span className="text-2xl">🔥</span>
+                      <p className="font-semibold text-red-800 mt-1">Special Offer</p>
+                      <p className="text-xs text-red-600">Discount Alert</p>
+                    </button>
+                    
+                    <button 
+                      type="button"
+                      onClick={() => setNotification({ 
+                        title: '📚 Admission Open!', 
+                        message: 'Medical, Engineering, Pharmacy, Nursing - Sabhi courses mein admission open hai. Expert guidance ke saath apply karein!', 
+                        type: 'general', 
+                        target: 'all' 
+                      })}
+                      className="p-3 bg-purple-50 border-2 border-purple-200 rounded-lg text-left hover:border-purple-400 hover:bg-purple-100 transition-all"
+                    >
+                      <span className="text-2xl">📚</span>
+                      <p className="font-semibold text-purple-800 mt-1">Admission Open</p>
+                      <p className="text-xs text-purple-600">All Courses</p>
+                    </button>
+                    
+                    <button 
+                      type="button"
+                      onClick={() => setNotification({ 
+                        title: '💻 Online Classes!', 
+                        message: 'DCA, TALLY, ADCA, BCA - Ghar baithe seekhein! Online classes ab available hain. Register karein aur career banayein!', 
+                        type: 'general', 
+                        target: 'all' 
+                      })}
+                      className="p-3 bg-cyan-50 border-2 border-cyan-200 rounded-lg text-left hover:border-cyan-400 hover:bg-cyan-100 transition-all"
+                    >
+                      <span className="text-2xl">💻</span>
+                      <p className="font-semibold text-cyan-800 mt-1">Online Classes</p>
+                      <p className="text-xs text-cyan-600">Computer Courses</p>
+                    </button>
                   </div>
-                  <button onClick={sendNotification} className="px-6 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center"><Bell size={18} className="mr-2" /> Send Notification</button>
+                </div>
+                
+                {/* Custom Notification Form */}
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <p className="text-sm font-medium text-gray-600 mb-3">Custom Notification</p>
+                  <div className="space-y-4">
+                    <input 
+                      type="text" 
+                      value={notification.title} 
+                      onChange={(e) => setNotification({ ...notification, title: e.target.value })} 
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500" 
+                      placeholder="Notification Title (e.g., 🎯 Special Announcement)" 
+                    />
+                    <textarea 
+                      value={notification.message} 
+                      onChange={(e) => setNotification({ ...notification, message: e.target.value })} 
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500" 
+                      rows={3} 
+                      placeholder="Notification Message..." 
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs text-gray-500 mb-1">Type</label>
+                        <select 
+                          value={notification.type} 
+                          onChange={(e) => setNotification({ ...notification, type: e.target.value })} 
+                          className="w-full px-4 py-2 border rounded-lg"
+                        >
+                          <option value="general">📢 General</option>
+                          <option value="offer">🔥 Offer</option>
+                          <option value="scholarship">🎓 Scholarship</option>
+                          <option value="test">🎯 Career Test</option>
+                          <option value="admission">📚 Admission</option>
+                          <option value="batch">🏫 New Batch</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs text-gray-500 mb-1">Send To</label>
+                        <select 
+                          value={notification.target} 
+                          onChange={(e) => setNotification({ ...notification, target: e.target.value })} 
+                          className="w-full px-4 py-2 border rounded-lg"
+                        >
+                          <option value="all">👥 Everyone</option>
+                          <option value="students">🎓 Students Only</option>
+                          <option value="online">💻 Online Students</option>
+                          <option value="staff">👔 Staff Only</option>
+                        </select>
+                      </div>
+                    </div>
+                    
+                    {/* Preview */}
+                    {notification.title && (
+                      <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
+                        <p className="text-xs text-orange-600 mb-1">Preview:</p>
+                        <p className="font-semibold text-orange-800">{notification.title}</p>
+                        <p className="text-sm text-gray-700 mt-1">{notification.message}</p>
+                      </div>
+                    )}
+                    
+                    <button 
+                      onClick={sendNotification} 
+                      className="w-full py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-semibold flex items-center justify-center"
+                    >
+                      <Bell size={18} className="mr-2" /> Send Notification
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
