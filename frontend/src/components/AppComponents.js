@@ -7,7 +7,7 @@ import {
   GraduationCap, BookOpen, Users, Award, CheckCircle, Clock, FileText, 
   User, LogOut, Home as HomeIcon, Info, PhoneCall, UserPlus, LogIn,
   Facebook, Instagram, Youtube, Twitter, Linkedin, Edit, Trash2, Eye,
-  Bell, CreditCard, Download, Building, Shield, Play
+  Bell, CreditCard, Download, Building, Shield, Play, MoreVertical
 } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -51,9 +51,10 @@ const AuthProvider = ({ children }) => {
   );
 };
 
-// Header Component
+// Header Component with 3-dot menu for Staff Login
 const Header = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { user, userType, logout } = useAuth();
   const navigate = useNavigate();
@@ -139,6 +140,26 @@ const Header = () => {
                 <Link to="/student/register" className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-medium" data-testid="apply-now-btn">
                   Apply Now
                 </Link>
+                {/* 3-dot menu for Staff/Admin Login */}
+                <div className="relative">
+                  <button 
+                    onClick={() => setMenuOpen(!menuOpen)} 
+                    className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg"
+                    data-testid="more-menu-btn"
+                  >
+                    <MoreVertical size={20} />
+                  </button>
+                  {menuOpen && (
+                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2 z-50">
+                      <Link to="/staff/login" onClick={() => setMenuOpen(false)} className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100">
+                        <Users size={18} className="mr-2" />Staff Login
+                      </Link>
+                      <Link to="/admin/login" onClick={() => setMenuOpen(false)} className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100">
+                        <Shield size={18} className="mr-2" />Admin Login
+                      </Link>
+                    </div>
+                  )}
+                </div>
               </>
             )}
           </div>
@@ -171,6 +192,13 @@ const Header = () => {
                 <>
                   <Link to="/student/login" onClick={() => setIsOpen(false)} className="px-4 py-3 text-center text-green-700 border border-green-700 rounded-lg mx-4">Login</Link>
                   <Link to="/student/register" onClick={() => setIsOpen(false)} className="px-4 py-3 text-center bg-orange-500 text-white rounded-lg mx-4 mt-2">Apply Now</Link>
+                  <hr className="my-2" />
+                  <Link to="/staff/login" onClick={() => setIsOpen(false)} className="flex items-center space-x-2 px-4 py-3 text-purple-700 hover:bg-purple-50 rounded-lg">
+                    <Users size={18} /><span>Staff Login</span>
+                  </Link>
+                  <Link to="/admin/login" onClick={() => setIsOpen(false)} className="flex items-center space-x-2 px-4 py-3 text-orange-700 hover:bg-orange-50 rounded-lg">
+                    <Shield size={18} /><span>Admin Login</span>
+                  </Link>
                 </>
               )}
             </nav>
