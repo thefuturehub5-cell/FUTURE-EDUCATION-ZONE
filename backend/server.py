@@ -178,6 +178,7 @@ class StudentRegistration(BaseModel):
     
     # Photo
     photo_file_id: Optional[str] = ""
+    signature_file_id: Optional[str] = ""
     
     # Address Details
     village_city: str
