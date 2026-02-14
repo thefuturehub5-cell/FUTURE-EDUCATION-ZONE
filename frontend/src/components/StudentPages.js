@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { 
   Phone, MessageCircle, Mail, MapPin, CheckCircle, GraduationCap, 
-  BookOpen, Users, Award, User, FileText, CreditCard, Upload, Camera
+  BookOpen, Users, Award, User, FileText, CreditCard, Upload, Camera, X
 } from "lucide-react";
 import { useAuth, API, SocialIcons } from "./AppComponents";
 
@@ -151,8 +151,15 @@ const CoursesPage = () => {
   const [courses, setCourses] = useState([]);
   const navigate = useNavigate();
 
-  useEffect(() => { axios.get(`${API}/departments`).then(res => setDepartments(res.data.departments)); }, []);
-  useEffect(() => { if (selectedDept) axios.get(`${API}/courses/${selectedDept}`).then(res => setCourses(res.data.courses)); }, [selectedDept]);
+  useEffect(() => { 
+    axios.get(`${API}/departments`).then(res => setDepartments(res.data.departments || [])).catch(err => console.log(err)); 
+  }, []);
+  
+  useEffect(() => { 
+    if (selectedDept) {
+      axios.get(`${API}/courses/${encodeURIComponent(selectedDept)}`).then(res => setCourses(res.data.courses || [])).catch(err => console.log(err)); 
+    }
+  }, [selectedDept]);
 
   return (
     <div className="pt-20">
@@ -181,7 +188,7 @@ const CoursesPage = () => {
                   {courses.map((course, i) => (
                     <div key={i} className="bg-white p-4 rounded-lg shadow border-l-4 border-green-600 hover:shadow-lg">
                       <h4 className="font-medium text-gray-800">{course}</h4>
-                      <button onClick={() => navigate(`/student/register?department=${encodeURIComponent(selectedDept)}&course=${encodeURIComponent(course)}`)} className="mt-2 text-sm text-orange-600 hover:text-orange-700 font-medium">Apply Now →</button>
+                      <button onClick={() => navigate(`/student/register?department=${encodeURIComponent(selectedDept)}&course=${encodeURIComponent(course)}`)} className="mt-2 text-sm text-orange-600 hover:text-orange-700 font-medium">Apply Now</button>
                     </div>
                   ))}
                 </div>
@@ -201,7 +208,7 @@ const BSCCPage = () => {
   const [allCourses, setAllCourses] = useState({});
   const navigate = useNavigate();
 
-  useEffect(() => { axios.get(`${API}/all-courses`).then(res => setAllCourses(res.data.courses)); }, []);
+  useEffect(() => { axios.get(`${API}/all-courses`).then(res => setAllCourses(res.data.courses || {})).catch(err => console.log(err)); }, []);
 
   return (
     <div className="pt-20">
@@ -209,14 +216,14 @@ const BSCCPage = () => {
         <div className="max-w-7xl mx-auto px-4 text-center">
           <img src="/images/banner1.png" alt="BSCC" className="h-32 mx-auto object-contain mb-4" />
           <h1 className="text-4xl font-bold mb-4">Bihar Student Credit Card</h1>
-          <p className="text-blue-100">Get up to ₹4 Lakh for your higher education</p>
+          <p className="text-blue-100">Get up to 4 Lakh for your higher education</p>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 py-12">
         <div className="bg-orange-50 border-l-4 border-orange-500 p-6 rounded-lg mb-8">
           <h3 className="font-bold text-lg text-orange-800 mb-2">Special Offer!</h3>
-          <p className="text-gray-700">Registration Fee: <span className="line-through">₹500</span> <span className="text-2xl font-bold text-orange-600">₹199</span></p>
+          <p className="text-gray-700">Registration Fee: <span className="line-through">500</span> <span className="text-2xl font-bold text-orange-600">199</span></p>
           <button onClick={() => navigate('/student/register?mode=Bihar Student Credit Card Yojana')} className="mt-4 px-6 py-2 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600">Apply Now for BSCC</button>
         </div>
 
@@ -241,7 +248,53 @@ const BSCCPage = () => {
   );
 };
 
-// Student Registration Page - Updated with Education levels and Photo upload
+// Image/File Upload Component with Camera
+const FileUploadWithCamera = ({ label, accept, onUpload, preview, type = "image" }) => {
+  const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files[0];
+    if (file) onUpload(file);
+  };
+
+  return (
+    <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
+      <p className="text-sm font-medium text-gray-700 mb-3">{label}</p>
+      
+      {preview ? (
+        <div className="relative inline-block mb-3">
+          <img src={preview} alt="Preview" className="w-24 h-24 object-cover rounded-lg border" />
+          <button onClick={() => onUpload(null)} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1">
+            <X size={14} />
+          </button>
+        </div>
+      ) : (
+        <div className="w-20 h-20 mx-auto mb-3 bg-gray-100 rounded-lg flex items-center justify-center">
+          {type === "image" ? <Camera size={32} className="text-gray-400" /> : <FileText size={32} className="text-gray-400" />}
+        </div>
+      )}
+      
+      <div className="flex justify-center gap-2">
+        <input type="file" ref={fileInputRef} accept={accept} onChange={handleFileChange} className="hidden" />
+        <button type="button" onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 bg-green-600 text-white text-xs rounded hover:bg-green-700 flex items-center gap-1">
+          <Upload size={14} /> Choose File
+        </button>
+        
+        {type === "image" && (
+          <>
+            <input type="file" ref={cameraInputRef} accept="image/*" capture="environment" onChange={handleFileChange} className="hidden" />
+            <button type="button" onClick={() => cameraInputRef.current?.click()} className="px-3 py-1.5 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 flex items-center gap-1">
+              <Camera size={14} /> Camera
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Student Registration Page - FIXED with proper Department dropdown and uploads
 const StudentRegisterPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -251,33 +304,58 @@ const StudentRegisterPage = () => {
   const [courses, setCourses] = useState([]);
   const [registrationData, setRegistrationData] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
+  const [signaturePreview, setSignaturePreview] = useState(null);
   
   const [form, setForm] = useState({
     full_name: '', father_name: '', mother_name: '', dob: '', gender: '',
     mobile_number: '', alternate_mobile: '', email: '',
-    photo_file_id: '',
+    photo_file_id: '', signature_file_id: '',
     village_city: '', post_office: '', police_station: '', district: '', state: 'Bihar', pin_code: '',
-    // Education - Matric
     matric_board: '', matric_year: '', matric_marks: '', matric_marksheet_id: '',
-    // Education - Inter
     inter_board: '', inter_stream: '', inter_year: '', inter_marks: '', inter_marksheet_id: '',
-    // Education - Graduation
     grad_university: '', grad_subject: '', grad_year: '', grad_marks: '', grad_marksheet_id: '',
-    // Course
     department: searchParams.get('department') || '', 
     course_name: searchParams.get('course') || '', 
     mode_of_study: searchParams.get('mode') || '',
     password: '', confirm_password: ''
   });
 
-  useEffect(() => { axios.get(`${API}/departments`).then(res => setDepartments(res.data.departments)); }, []);
-  useEffect(() => { if (form.department) axios.get(`${API}/courses/${form.department}`).then(res => setCourses(res.data.courses)); }, [form.department]);
+  // Fetch departments on mount
+  useEffect(() => { 
+    axios.get(`${API}/departments`)
+      .then(res => {
+        console.log('Departments loaded:', res.data.departments);
+        setDepartments(res.data.departments || []);
+      })
+      .catch(err => console.error('Error loading departments:', err)); 
+  }, []);
+  
+  // Fetch courses when department changes
+  useEffect(() => { 
+    if (form.department) {
+      console.log('Fetching courses for:', form.department);
+      axios.get(`${API}/courses/${encodeURIComponent(form.department)}`)
+        .then(res => {
+          console.log('Courses loaded:', res.data.courses);
+          setCourses(res.data.courses || []);
+        })
+        .catch(err => console.error('Error loading courses:', err)); 
+    } else {
+      setCourses([]);
+    }
+  }, [form.department]);
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm(prev => ({ ...prev, [name]: value }));
+  };
 
-  const handleFileUpload = async (e, type) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  const handleFileUpload = async (file, type) => {
+    if (!file) {
+      if (type === 'photo') { setPhotoPreview(null); setForm(prev => ({ ...prev, photo_file_id: '' })); }
+      if (type === 'signature') { setSignaturePreview(null); setForm(prev => ({ ...prev, signature_file_id: '' })); }
+      return;
+    }
     
     const formData = new FormData();
     formData.append('file', file);
@@ -285,18 +363,21 @@ const StudentRegisterPage = () => {
     try {
       const res = await axios.post(`${API}/upload`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
       if (type === 'photo') {
-        setForm({ ...form, photo_file_id: res.data.file_id });
+        setForm(prev => ({ ...prev, photo_file_id: res.data.file_id }));
         setPhotoPreview(URL.createObjectURL(file));
+      } else if (type === 'signature') {
+        setForm(prev => ({ ...prev, signature_file_id: res.data.file_id }));
+        setSignaturePreview(URL.createObjectURL(file));
       } else if (type === 'matric_marksheet') {
-        setForm({ ...form, matric_marksheet_id: res.data.file_id });
+        setForm(prev => ({ ...prev, matric_marksheet_id: res.data.file_id }));
       } else if (type === 'inter_marksheet') {
-        setForm({ ...form, inter_marksheet_id: res.data.file_id });
+        setForm(prev => ({ ...prev, inter_marksheet_id: res.data.file_id }));
       } else if (type === 'grad_marksheet') {
-        setForm({ ...form, grad_marksheet_id: res.data.file_id });
+        setForm(prev => ({ ...prev, grad_marksheet_id: res.data.file_id }));
       }
-      alert('File uploaded!');
+      alert('File uploaded successfully!');
     } catch (error) {
-      alert('Upload failed');
+      alert('Upload failed. Please try again.');
     }
   };
 
@@ -310,7 +391,7 @@ const StudentRegisterPage = () => {
   };
 
   const handleSubmit = async () => {
-    if (!validateStep()) { alert('Please fill required fields'); return; }
+    if (!validateStep()) { alert('Please fill all required fields'); return; }
     setLoading(true);
     try {
       const submitData = {
@@ -349,54 +430,65 @@ const StudentRegisterPage = () => {
     switch(step) {
       case 1:
         return (
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-green-800">Basic Details & Photo</h3>
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold text-green-800">Step 1: Basic Details & Photo</h3>
             
-            {/* Photo Upload */}
-            <div className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
-              <div className="w-24 h-24 bg-gray-200 rounded-lg overflow-hidden flex items-center justify-center">
-                {photoPreview ? (
-                  <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
-                ) : (
-                  <Camera size={32} className="text-gray-400" />
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Upload Photo</label>
-                <input type="file" accept="image/*" onChange={(e) => handleFileUpload(e, 'photo')} className="text-sm" />
-              </div>
+            {/* Photo & Signature Upload */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FileUploadWithCamera 
+                label="Upload Photo *" 
+                accept="image/*" 
+                onUpload={(file) => handleFileUpload(file, 'photo')} 
+                preview={photoPreview}
+                type="image"
+              />
+              <FileUploadWithCamera 
+                label="Upload Signature" 
+                accept="image/*" 
+                onUpload={(file) => handleFileUpload(file, 'signature')} 
+                preview={signaturePreview}
+                type="image"
+              />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><label className="block text-sm font-medium mb-1">Full Name *</label><input type="text" name="full_name" value={form.full_name} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
-              <div><label className="block text-sm font-medium mb-1">Father's Name *</label><input type="text" name="father_name" value={form.father_name} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
-              <div><label className="block text-sm font-medium mb-1">Mother's Name *</label><input type="text" name="mother_name" value={form.mother_name} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
-              <div><label className="block text-sm font-medium mb-1">Date of Birth *</label><input type="date" name="dob" value={form.dob} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
-              <div><label className="block text-sm font-medium mb-1">Gender *</label><select name="gender" value={form.gender} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
-              <div><label className="block text-sm font-medium mb-1">Mobile *</label><input type="tel" name="mobile_number" value={form.mobile_number} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
-              <div><label className="block text-sm font-medium mb-1">Alternate Mobile</label><input type="tel" name="alternate_mobile" value={form.alternate_mobile} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" /></div>
-              <div><label className="block text-sm font-medium mb-1">Email *</label><input type="email" name="email" value={form.email} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
+              <div><label className="block text-sm font-medium mb-1">Full Name *</label><input type="text" name="full_name" value={form.full_name} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
+              <div><label className="block text-sm font-medium mb-1">Father's Name *</label><input type="text" name="father_name" value={form.father_name} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
+              <div><label className="block text-sm font-medium mb-1">Mother's Name *</label><input type="text" name="mother_name" value={form.mother_name} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
+              <div><label className="block text-sm font-medium mb-1">Date of Birth *</label><input type="date" name="dob" value={form.dob} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Gender *</label>
+                <select name="gender" value={form.gender} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required>
+                  <option value="">-- Select Gender --</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div><label className="block text-sm font-medium mb-1">Mobile Number *</label><input type="tel" name="mobile_number" value={form.mobile_number} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
+              <div><label className="block text-sm font-medium mb-1">Alternate Mobile</label><input type="tel" name="alternate_mobile" value={form.alternate_mobile} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" /></div>
+              <div><label className="block text-sm font-medium mb-1">Email ID *</label><input type="email" name="email" value={form.email} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
             </div>
           </div>
         );
       case 2:
         return (
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-green-800">Address Details</h3>
+            <h3 className="text-lg font-semibold text-green-800">Step 2: Address Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><label className="block text-sm font-medium mb-1">Village/City *</label><input type="text" name="village_city" value={form.village_city} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
-              <div><label className="block text-sm font-medium mb-1">Post Office *</label><input type="text" name="post_office" value={form.post_office} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
-              <div><label className="block text-sm font-medium mb-1">Police Station</label><input type="text" name="police_station" value={form.police_station} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" /></div>
-              <div><label className="block text-sm font-medium mb-1">District *</label><input type="text" name="district" value={form.district} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
-              <div><label className="block text-sm font-medium mb-1">State *</label><input type="text" name="state" value={form.state} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
-              <div><label className="block text-sm font-medium mb-1">Pin Code *</label><input type="text" name="pin_code" value={form.pin_code} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required /></div>
+              <div><label className="block text-sm font-medium mb-1">Village/City *</label><input type="text" name="village_city" value={form.village_city} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
+              <div><label className="block text-sm font-medium mb-1">Post Office *</label><input type="text" name="post_office" value={form.post_office} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
+              <div><label className="block text-sm font-medium mb-1">Police Station</label><input type="text" name="police_station" value={form.police_station} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" /></div>
+              <div><label className="block text-sm font-medium mb-1">District *</label><input type="text" name="district" value={form.district} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
+              <div><label className="block text-sm font-medium mb-1">State *</label><input type="text" name="state" value={form.state} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
+              <div><label className="block text-sm font-medium mb-1">Pin Code *</label><input type="text" name="pin_code" value={form.pin_code} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required /></div>
             </div>
           </div>
         );
       case 3:
         return (
           <div className="space-y-6">
-            <h3 className="text-lg font-semibold text-green-800">Education Details</h3>
+            <h3 className="text-lg font-semibold text-green-800">Step 3: Education Details</h3>
             
             {/* Matric */}
             <div className="p-4 bg-green-50 rounded-lg">
@@ -406,7 +498,7 @@ const StudentRegisterPage = () => {
                 <div><label className="block text-sm mb-1">Passing Year *</label><input type="text" name="matric_year" value={form.matric_year} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" placeholder="2020" required /></div>
                 <div><label className="block text-sm mb-1">Marks/Percentage *</label><input type="text" name="matric_marks" value={form.matric_marks} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" placeholder="75%" required /></div>
               </div>
-              <div className="mt-3"><label className="block text-sm mb-1">Upload Marksheet</label><input type="file" accept="image/*,.pdf" onChange={(e) => handleFileUpload(e, 'matric_marksheet')} className="text-sm" />{form.matric_marksheet_id && <span className="text-green-600 text-sm ml-2">✓ Uploaded</span>}</div>
+              <div className="mt-3"><label className="block text-sm mb-1">Upload Marksheet</label><input type="file" accept="image/*,.pdf" onChange={(e) => handleFileUpload(e.target.files[0], 'matric_marksheet')} className="text-sm" />{form.matric_marksheet_id && <span className="text-green-600 text-sm ml-2">Uploaded</span>}</div>
             </div>
             
             {/* Inter */}
@@ -414,11 +506,19 @@ const StudentRegisterPage = () => {
               <h4 className="font-medium text-blue-700 mb-3">Intermediate (12th)</h4>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div><label className="block text-sm mb-1">Board</label><input type="text" name="inter_board" value={form.inter_board} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" placeholder="BSEB/CBSE" /></div>
-                <div><label className="block text-sm mb-1">Stream</label><select name="inter_stream" value={form.inter_stream} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg"><option value="">Select Stream</option><option>Science</option><option>Commerce</option><option>Arts</option></select></div>
+                <div>
+                  <label className="block text-sm mb-1">Stream</label>
+                  <select name="inter_stream" value={form.inter_stream} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg">
+                    <option value="">-- Select Stream --</option>
+                    <option value="Science">Science</option>
+                    <option value="Commerce">Commerce</option>
+                    <option value="Arts">Arts</option>
+                  </select>
+                </div>
                 <div><label className="block text-sm mb-1">Passing Year</label><input type="text" name="inter_year" value={form.inter_year} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" placeholder="2022" /></div>
                 <div><label className="block text-sm mb-1">Marks/Percentage</label><input type="text" name="inter_marks" value={form.inter_marks} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" placeholder="70%" /></div>
               </div>
-              <div className="mt-3"><label className="block text-sm mb-1">Upload Marksheet</label><input type="file" accept="image/*,.pdf" onChange={(e) => handleFileUpload(e, 'inter_marksheet')} className="text-sm" />{form.inter_marksheet_id && <span className="text-green-600 text-sm ml-2">✓ Uploaded</span>}</div>
+              <div className="mt-3"><label className="block text-sm mb-1">Upload Marksheet</label><input type="file" accept="image/*,.pdf" onChange={(e) => handleFileUpload(e.target.files[0], 'inter_marksheet')} className="text-sm" />{form.inter_marksheet_id && <span className="text-green-600 text-sm ml-2">Uploaded</span>}</div>
             </div>
             
             {/* Graduation */}
@@ -430,34 +530,79 @@ const StudentRegisterPage = () => {
                 <div><label className="block text-sm mb-1">Passing Year</label><input type="text" name="grad_year" value={form.grad_year} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" placeholder="2025" /></div>
                 <div><label className="block text-sm mb-1">Marks/Percentage</label><input type="text" name="grad_marks" value={form.grad_marks} onChange={handleChange} className="w-full px-3 py-2 border rounded-lg" placeholder="65%" /></div>
               </div>
-              <div className="mt-3"><label className="block text-sm mb-1">Upload Marksheet</label><input type="file" accept="image/*,.pdf" onChange={(e) => handleFileUpload(e, 'grad_marksheet')} className="text-sm" />{form.grad_marksheet_id && <span className="text-green-600 text-sm ml-2">✓ Uploaded</span>}</div>
+              <div className="mt-3"><label className="block text-sm mb-1">Upload Marksheet</label><input type="file" accept="image/*,.pdf" onChange={(e) => handleFileUpload(e.target.files[0], 'grad_marksheet')} className="text-sm" />{form.grad_marksheet_id && <span className="text-green-600 text-sm ml-2">Uploaded</span>}</div>
             </div>
           </div>
         );
       case 4:
         return (
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-green-800">Course Selection</h3>
-            <div><label className="block text-sm font-medium mb-1">Department *</label><select name="department" value={form.department} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required><option value="">Select Department</option>{departments.map((d, i) => <option key={i} value={d}>{d}</option>)}</select></div>
-            <div><label className="block text-sm font-medium mb-1">Course *</label><select name="course_name" value={form.course_name} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required disabled={!form.department}><option value="">Select Course</option>{courses.map((c, i) => <option key={i} value={c}>{c}</option>)}</select></div>
+            <h3 className="text-lg font-semibold text-green-800">Step 4: Course Selection</h3>
+            
+            <div>
+              <label className="block text-sm font-medium mb-1">Department *</label>
+              <select 
+                name="department" 
+                value={form.department} 
+                onChange={handleChange} 
+                className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-green-500 bg-white" 
+                required
+                data-testid="department-select"
+              >
+                <option value="">-- Select Department --</option>
+                {departments.map((d, i) => (
+                  <option key={i} value={d}>{d}</option>
+                ))}
+              </select>
+              {departments.length === 0 && <p className="text-red-500 text-sm mt-1">Loading departments...</p>}
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium mb-1">Course *</label>
+              <select 
+                name="course_name" 
+                value={form.course_name} 
+                onChange={handleChange} 
+                className="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-green-500 bg-white" 
+                required 
+                disabled={!form.department}
+                data-testid="course-select"
+              >
+                <option value="">-- Select Course --</option>
+                {courses.map((c, i) => (
+                  <option key={i} value={c}>{c}</option>
+                ))}
+              </select>
+              {form.department && courses.length === 0 && <p className="text-gray-500 text-sm mt-1">Loading courses...</p>}
+            </div>
+            
             <div>
               <label className="block text-sm font-medium mb-2">Mode of Study *</label>
-              {['Regular', 'Online', 'Cash', 'Bihar Student Credit Card Yojana'].map((mode) => (
-                <label key={mode} className="flex items-center space-x-2 mb-2 cursor-pointer">
-                  <input type="radio" name="mode_of_study" value={mode} checked={form.mode_of_study === mode} onChange={handleChange} className="text-green-600" />
-                  <span>{mode}</span>
-                </label>
-              ))}
+              <div className="space-y-2">
+                {['Regular', 'Online', 'Cash', 'Bihar Student Credit Card Yojana'].map((mode) => (
+                  <label key={mode} className="flex items-center space-x-3 p-3 border rounded-lg cursor-pointer hover:bg-green-50">
+                    <input 
+                      type="radio" 
+                      name="mode_of_study" 
+                      value={mode} 
+                      checked={form.mode_of_study === mode} 
+                      onChange={handleChange} 
+                      className="text-green-600 w-4 h-4" 
+                    />
+                    <span className="font-medium">{mode}</span>
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
         );
       case 5:
         return (
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-green-800">Create Password</h3>
+            <h3 className="text-lg font-semibold text-green-800">Step 5: Create Password</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><label className="block text-sm font-medium mb-1">Password * (min 6 chars)</label><input type="password" name="password" value={form.password} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required minLength={6} /></div>
-              <div><label className="block text-sm font-medium mb-1">Confirm Password *</label><input type="password" name="confirm_password" value={form.confirm_password} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg" required />{form.password && form.confirm_password && form.password !== form.confirm_password && <p className="text-red-500 text-sm">Passwords don't match</p>}</div>
+              <div><label className="block text-sm font-medium mb-1">Password * (min 6 characters)</label><input type="password" name="password" value={form.password} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required minLength={6} /></div>
+              <div><label className="block text-sm font-medium mb-1">Confirm Password *</label><input type="password" name="confirm_password" value={form.confirm_password} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500" required />{form.password && form.confirm_password && form.password !== form.confirm_password && <p className="text-red-500 text-sm mt-1">Passwords don't match</p>}</div>
             </div>
           </div>
         );
@@ -466,16 +611,18 @@ const StudentRegisterPage = () => {
           <div className="text-center space-y-6">
             <div className="bg-green-100 p-6 rounded-xl">
               <CheckCircle size={64} className="mx-auto text-green-600 mb-4" />
-              <h3 className="text-xl font-bold text-green-800">Registration Successful!</h3>
-              <div className="mt-4 p-4 bg-white rounded-lg">
-                <p className="font-semibold">Registration Number: <span className="text-green-700">{registrationData?.registration_number}</span></p>
-                <p className="font-semibold">Application ID: <span className="text-orange-600">{registrationData?.application_id}</span></p>
+              <h3 className="text-2xl font-bold text-green-800">Registration Successful!</h3>
+              <p className="text-gray-600 mt-2">Your application has been submitted successfully</p>
+              <div className="mt-4 p-4 bg-white rounded-lg text-left">
+                <p className="font-semibold text-lg">Registration Number: <span className="text-green-700">{registrationData?.registration_number}</span></p>
+                <p className="font-semibold text-lg mt-2">Application ID: <span className="text-orange-600">{registrationData?.application_id}</span></p>
+                <p className="text-gray-500 text-sm mt-2">Please save these details for future reference</p>
               </div>
             </div>
             <div className="bg-orange-50 p-6 rounded-xl">
-              <h4 className="font-semibold text-lg mb-2">Complete Payment</h4>
-              <p className="text-gray-600 mb-4">Fee: <span className="line-through">₹500</span> <span className="text-2xl font-bold text-orange-600">₹199</span></p>
-              <button onClick={handlePayment} className="px-8 py-3 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600">Pay ₹199 Now</button>
+              <h4 className="font-semibold text-xl mb-2">Complete Payment to Activate Account</h4>
+              <p className="text-gray-600 mb-4">Registration Fee: <span className="line-through text-gray-400">500</span> <span className="text-3xl font-bold text-orange-600">199 only</span></p>
+              <button onClick={handlePayment} className="px-8 py-3 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 text-lg">Pay 199 Now</button>
             </div>
           </div>
         );
@@ -488,17 +635,17 @@ const StudentRegisterPage = () => {
       <div className="bg-gradient-to-r from-green-700 to-green-800 text-white py-12">
         <div className="max-w-7xl mx-auto px-4 text-center">
           <h1 className="text-3xl font-bold mb-2">Student Registration</h1>
-          <p className="text-green-100">Apply for Admission</p>
+          <p className="text-green-100">Apply for Admission - Fill the form below</p>
         </div>
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-8">
         {step < 6 && (
           <div className="flex justify-between mb-8">
-            {['Basic', 'Address', 'Education', 'Course', 'Password'].map((s, i) => (
+            {['Basic Info', 'Address', 'Education', 'Course', 'Password'].map((s, i) => (
               <div key={i} className={`flex flex-col items-center ${i + 1 <= step ? 'text-green-600' : 'text-gray-400'}`}>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center ${i + 1 <= step ? 'bg-green-600 text-white' : 'bg-gray-200'}`}>{i + 1}</div>
-                <span className="text-xs mt-1 hidden sm:block">{s}</span>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${i + 1 < step ? 'bg-green-600 text-white' : i + 1 === step ? 'bg-green-600 text-white' : 'bg-gray-200'}`}>{i + 1}</div>
+                <span className="text-xs mt-1 hidden sm:block text-center">{s}</span>
               </div>
             ))}
           </div>
@@ -508,12 +655,12 @@ const StudentRegisterPage = () => {
           {renderStep()}
           {step < 6 && (
             <div className="flex justify-between mt-8">
-              {step > 1 && <button onClick={() => setStep(step - 1)} className="px-6 py-2 border border-green-600 text-green-600 rounded-lg hover:bg-green-50">Previous</button>}
+              {step > 1 && <button onClick={() => setStep(step - 1)} className="px-6 py-2 border-2 border-green-600 text-green-600 rounded-lg hover:bg-green-50 font-medium">Previous</button>}
               <div className="flex-1" />
               {step < 5 ? (
-                <button onClick={() => validateStep() && setStep(step + 1)} className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Next</button>
+                <button onClick={() => validateStep() ? setStep(step + 1) : alert('Please fill all required fields')} className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium">Next Step</button>
               ) : (
-                <button onClick={handleSubmit} disabled={loading || !validateStep()} className="px-6 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50">{loading ? 'Submitting...' : 'Submit'}</button>
+                <button onClick={handleSubmit} disabled={loading || !validateStep()} className="px-6 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 font-medium">{loading ? 'Submitting...' : 'Submit Application'}</button>
               )}
             </div>
           )}
@@ -556,7 +703,7 @@ const StudentLoginPage = () => {
             <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full px-4 py-3 border rounded-lg" placeholder="Password" required />
             <button type="submit" disabled={loading} className="w-full py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 disabled:opacity-50">{loading ? 'Logging in...' : 'Login'}</button>
           </form>
-          <div className="mt-6 text-center"><Link to="/student/register" className="text-green-600 font-semibold hover:underline">Register Now</Link></div>
+          <div className="mt-6 text-center"><Link to="/student/register" className="text-green-600 font-semibold hover:underline">New Student? Register Now</Link></div>
         </div>
       </div>
     </div>
